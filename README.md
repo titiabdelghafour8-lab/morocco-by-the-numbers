@@ -10,7 +10,7 @@ Twenty-one findings about Morocco, drawn from the government's open data portal 
 |---|---|
 | Land and water | The Souss river has almost stopped flowing · A drought year can cut the cereal harvest by two-thirds |
 | Work | Youth unemployment at 37% · Graduates six times more likely to be unemployed than people with no diploma · Unemployment by region and province |
-| Economy | GDP growth · Bank lending at its fastest since 2010 · Food inflation · Investment funds up 77% since 2020 · Startups concentrated in Casablanca and Rabat |
+| Economy | GDP growth · Bank lending at its fastest since 2010 · Food inflation · Investment funds up 78% since 2020 · Startups concentrated in Casablanca and Rabat |
 | Living | Health insurance coverage and finances · Public health centres per resident · Pension contributors per pensioner · Pension schemes paying out more than they collect · Internet subscriptions · Road deaths · Vehicles on the road |
 | State | Appeal court caseload · Corruption Perceptions Index · Parliamentary questions by policy area |
 
@@ -67,7 +67,7 @@ uv sync                          # create .venv with the locked dependencies
 uv run mbn download datasets     # the watched datasets, about 790 files, 90 MB
 uv run mbn build datasets        # data/*.json
 uv run mbn render                # index.html and the other pages
-uv run mbn claims                # should end with "44/44 claims hold"
+uv run mbn claims                # every page should report all its claims holding
 ```
 
 `mbn download --all` fetches the whole portal (about 800 MB). The downloader skips files it already has, so re-running it only fetches what changed. To preview the site, run `python -m http.server` and open http://localhost:8000.

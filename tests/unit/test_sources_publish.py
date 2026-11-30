@@ -79,10 +79,10 @@ def test_claim_that_cannot_be_computed_fails() -> None:
     assert failed == 1 and lines[0].startswith("FAIL Missing: could not compute")
 
 
-def test_all_44_claims_hold_on_the_golden_data(golden_data: dict[str, Any]) -> None:
+def test_every_findings_claim_holds_on_the_golden_data(golden_data: dict[str, Any]) -> None:
     lines, failed = claims.check(registry.all_claims("index"), golden_data)
     assert failed == 0, "\n".join(lines)
-    assert lines[-1] == "44/44 claims hold"
+    assert lines[-1] == "46/46 claims hold"
 
 
 def test_changed_series_ignores_sources_and_date() -> None:

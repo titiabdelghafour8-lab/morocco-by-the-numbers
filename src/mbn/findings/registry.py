@@ -216,11 +216,15 @@ FINDINGS: tuple[Finding, ...] = (
     Finding(
         "funds",
         "economy",
-        "Money held in investment funds has grown 77% since 2020",
+        "Money held in investment funds has grown 78% since 2020",
         "index",
         ("stat-hebdo-opcvm-*",),
         ("funds",),
-        (Claim("Fund assets growth since Jan 2020 (%)", lambda d: (d["funds"][-1][1] / d["funds"][0][1] - 1) * 100, 77, 0.6),),
+        (
+            Claim("Fund assets growth since Jan 2020 (%)", lambda d: (d["funds"][-1][1] / d["funds"][0][1] - 1) * 100, 78, 0.6),
+            Claim("Fund assets Jan 2020 (bn)", lambda d: d["funds"][0][1], 469, 0.5),
+            Claim("Fund assets latest (bn)", lambda d: d["funds"][-1][1], 836, 0.5),
+        ),
     ),
     Finding(
         "startups",
