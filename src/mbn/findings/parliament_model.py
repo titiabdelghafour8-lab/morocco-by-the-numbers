@@ -21,6 +21,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from datagovma.store import DatasetStore
 from mbn.analyses import arabic
 from mbn.analyses import findings as an
 from mbn.analyses import parliament_topics as pt
@@ -28,7 +29,6 @@ from mbn.config import DATA_DIR
 from mbn.findings import build
 from mbn.parsers import parliament
 from mbn.publish import data_export
-from mbn.sources.store import DatasetStore
 
 OUT_DIR = DATA_DIR / "parliament"
 ENCODER = "CAMeL-Lab/bert-base-arabic-camelbert-msa"

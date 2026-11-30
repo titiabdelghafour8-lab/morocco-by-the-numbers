@@ -10,13 +10,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from datagovma.store import DatasetStore
 from mbn.config import DATA_DIR
 from mbn.findings import build as findings_build
 from mbn.findings import parliament_page, prices_page, quality_page, water_page
 from mbn.findings.registry import all_claims, watch_patterns
 from mbn.model.claims import Claim
 from mbn.publish import site
-from mbn.sources.store import DatasetStore
 
 
 @dataclass(frozen=True)

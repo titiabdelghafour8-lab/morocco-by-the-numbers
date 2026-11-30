@@ -43,8 +43,9 @@ The site is static: one HTML file per page, shared `site/assets/site.css` and `s
 | `index.html` | The findings page. Generated: edit `site/templates/index.html`, not this file. |
 | `site/templates/` | Page text and layout, one template per page. The data goes in at `/*DATA*/`. |
 | `site/assets/` | `site.css` (colours, light/dark theme, layout) and `charts.js` (chart library), shared by every page. |
-| `src/mbn/sources/` | Portal client (`ckan.py`), downloader (`files.py`), local file store, census population. |
-| `src/mbn/parsers/` | One module per publisher's file layout (HCP, river basin agency, parliament, ...). |
+| `packages/datagovma/` | **A standalone library** for data.gov.ma: portal client, downloader, file store, and parsers for HCP and river basin agency files. Documented in its own [README](packages/datagovma/README.md) so others can reuse it. |
+| `src/mbn/sources/` | Census population (the portal client now lives in `datagovma`). |
+| `src/mbn/parsers/` | Parsers for the other publishers' layouts (parliament, ACAPS, ANRT, NARSA, ...). |
 | `src/mbn/model/` | Shared vocabulary: claims, source links and pandera data contracts. |
 | `src/mbn/analyses/` | Pure functions that turn tables into the published series. |
 | `src/mbn/findings/` | `registry.py`: every finding with its datasets, source links and claims; `pages.py`: every page. |
@@ -52,6 +53,7 @@ The site is static: one HTML file per page, shared `site/assets/site.css` and `s
 | `src/mbn/cli.py` | The `mbn` command. |
 | `data/morocco_by_the_numbers.json` | All processed figures for the findings page, shared under the ODbL. |
 | `data/datasets.txt` | The datasets the site uses. Generated from the registry with `mbn watchlist`. |
+| `data/quality.json`, `quality.html` | What the automatic checks found in each source dataset, rebuilt on every run. |
 | `data/sources_state.json` | Last-modified time of each watched dataset, used by the sync. |
 | `tests/` | `unit/`, `properties/` (hypothesis), `contracts/` (pandera), `features/` (Gherkin, pytest-bdd), `golden/`, `e2e/` (Playwright). |
 | `.github/workflows/ci.yml` | Lint, types and every test layer on each pull request. |

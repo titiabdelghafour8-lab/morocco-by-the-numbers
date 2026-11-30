@@ -8,8 +8,9 @@ from typing import Any
 import pandas as pd
 import pytest
 
+from datagovma.parsers import hcp
 from mbn.analyses import findings as an
-from mbn.parsers import hcp, others
+from mbn.parsers import others
 
 
 def _xlsx(path: Path, rows: list[list[Any]], sheet: str = "Sheet1", header: bool = False) -> Path:

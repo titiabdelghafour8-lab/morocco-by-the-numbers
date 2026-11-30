@@ -8,14 +8,15 @@ from typing import Any
 
 import pandas as pd
 
+from datagovma.parsers import abh
+from datagovma.store import DatasetStore
 from mbn.analyses import quality as q
 from mbn.analyses import water
 from mbn.config import DATA_DIR
 from mbn.findings import prices_page, water_page
 from mbn.model.claims import Claim
-from mbn.parsers import abh, facilities, others, parliament
+from mbn.parsers import facilities, others, parliament
 from mbn.publish import data_export, site
-from mbn.sources.store import DatasetStore
 
 DATA_FILE = DATA_DIR / "quality.json"
 DATASETS: tuple[str, ...] = ()

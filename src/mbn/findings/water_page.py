@@ -12,13 +12,13 @@ from typing import Any, cast
 
 import pandas as pd
 
+from datagovma.parsers import abh
+from datagovma.store import DatasetStore
 from mbn.analyses import water
 from mbn.config import DATA_DIR
 from mbn.model import schemas
 from mbn.model.claims import Claim
-from mbn.parsers import abh
 from mbn.publish import data_export, site
-from mbn.sources.store import DatasetStore
 
 ABH = "agence-du-bassin-hydraulique-de-souss-massa/"
 DATA_FILE = DATA_DIR / "water.json"

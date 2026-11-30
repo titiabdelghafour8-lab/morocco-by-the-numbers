@@ -7,8 +7,9 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from datagovma.parsers import abh, hcp
 from mbn.model import schemas
-from mbn.parsers import abh, facilities, hcp, parliament
+from mbn.parsers import facilities, parliament
 
 FLOW_FILE = "debits-moyens-journaliers_ait-melloul-_-2023-2024.xlsx"
 

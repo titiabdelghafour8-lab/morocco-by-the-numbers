@@ -7,8 +7,7 @@ import json
 import os
 from pathlib import Path
 
-from mbn.config import DATASET_URL
-from mbn.model.source import Source
+from datagovma.config import DATASET_URL, Source
 
 
 class DatasetStore:

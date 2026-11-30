@@ -7,12 +7,13 @@ import os
 import warnings
 from typing import Any
 
+from datagovma.parsers import abh, hcp
+from datagovma.store import DatasetStore
 from mbn.analyses import findings as an
 from mbn.findings.registry import SOURCES
 from mbn.model import schemas
-from mbn.parsers import abh, facilities, hcp, others, parliament
+from mbn.parsers import facilities, others, parliament
 from mbn.sources.population import POP_2024
-from mbn.sources.store import DatasetStore
 
 ABH = "agence-du-bassin-hydraulique-de-souss-massa/"
 HCP = "haut-commissariat-au-plan/"

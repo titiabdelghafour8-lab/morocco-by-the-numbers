@@ -1,0 +1,15 @@
+[project]
+name = "datagovma"
+version = "0.1.0"
+description = "Read Morocco's open-data portal (data.gov.ma): CKAN client, downloader and parsers for HCP and river basin agency files"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+dependencies = ["pandas>=2.2,<3", "openpyxl>=3.1", "xlrd>=2.0"]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/datagovma"]
