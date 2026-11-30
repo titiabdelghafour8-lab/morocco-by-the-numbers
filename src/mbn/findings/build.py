@@ -68,7 +68,7 @@ def extract_more(st: DatasetStore) -> dict[str, Any]:
     o: dict[str, Any] = {}
     o["gdp_growth"] = an.yoy(hcp.gdp_quarterly(st.file(HCP + "data_i4276/*_data.xlsx")), 4)
     credit_file = next(x for x in st.files("bank-al-maghrib/creances-sur-l-economie*/*.xlsx") if "2026" in x)
-    o["credit"] = an.credit_growth(others.bam_credit(credit_file))
+    o["credit"] = an.credit_growth(schemas.monthly_series(others.bam_credit(credit_file)))
     o["pension_ratio"] = others.acaps_ratio(st.file(ACAPS + "rapport-demographique*/*.xlsx"))
     fund_files = st.files("ammc/stat-hebdo-opcvm-*/*.xls*")
     o["funds"] = sorted(list(t) for f in fund_files if (t := others.fund_total(f)))

@@ -122,7 +122,13 @@ def corruption_index(path: Any) -> list[list[Any]]:
 
 # --- Bank Al-Maghrib -----------------------------------------------------------------------------------
 def bam_credit(path: Any) -> pd.Series:
-    """Bank credit to the economy, last observation of each month: Series indexed by (year, month)."""
+    """Bank credit to the economy, one value per month: Series indexed by (year, month).
+
+    Each column of the file is one month. From October 2018 the header dates were filled by a
+    formula, so the day of the month drifts from the 1st
+    to the 23rd; only the year and month mean anything. ``schemas.monthly_series`` checks that
+    every month appears once, with no gaps.
+    """
     df = pd.read_excel(path, header=None)
     dates = pd.to_datetime(df.iloc[2, 1:], errors="coerce")
     row = df[df[0].astype(str).str.strip() == "Crédits des"].iloc[0, 1:]
