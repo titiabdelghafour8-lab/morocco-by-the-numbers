@@ -13,6 +13,14 @@ pytestmark = pytest.mark.e2e
 PAGE_FILES = [p.html for p in PAGES]
 
 
+def _wait_until_drawn(page: Page, html: str) -> None:
+    """Pages with charts are ready when a chart has drawn; others when the network is quiet."""
+    if site.chart_ids(site.read_template(html)):
+        page.wait_for_selector(".chart svg")
+    else:
+        page.wait_for_load_state("networkidle")
+
+
 @pytest.fixture(params=[(1280, 900), (375, 812)], ids=["desktop", "phone"])
 def viewport(request: pytest.FixtureRequest, page: Page) -> tuple[int, int]:
     w, h = request.param
@@ -36,7 +44,7 @@ def test_every_chart_draws(page: Page, site_url: str, viewport: tuple[int, int],
 @pytest.mark.parametrize("html", PAGE_FILES)
 def test_no_sideways_scroll(page: Page, site_url: str, viewport: tuple[int, int], html: str) -> None:
     page.goto(f"{site_url}/{html}")
-    page.wait_for_selector(".chart svg")
+    _wait_until_drawn(page, html)
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
 
 
@@ -55,7 +63,7 @@ def test_theme_switch_toggles_and_is_remembered(page: Page, site_url: str, html:
 @pytest.mark.parametrize("html", PAGE_FILES)
 def test_every_chart_cites_its_source(page: Page, site_url: str, html: str) -> None:
     page.goto(f"{site_url}/{html}")
-    page.wait_for_selector(".chart svg")
+    _wait_until_drawn(page, html)
     for section in page.locator("section.ch:has(.chart)").all():
         links = section.locator(".source a")
         assert links.count() >= 1

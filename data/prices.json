@@ -1618,6 +1618,12 @@
   "backtest_from": "June 2023",
   "backtest_to": "May 2026"
  },
+ "revisions": {
+  "name": "Revisions",
+  "value": "none in 104 months of food inflation",
+  "status": "ok",
+  "note": ""
+ },
  "src": {
   "cpi": {
    "title": "Indice des prix à la consommation (Mensuel) (Base 100 2017)",
@@ -1625,5 +1631,5 @@
    "url": "https://data.gov.ma/data/fr/dataset/data_i4166"
   }
  },
- "updated": "2026-11-24"
+ "updated": "2026-11-30"
 }

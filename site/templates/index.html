@@ -270,7 +270,7 @@ function renderAll() {
   lineChart("c-corr", { series: [{ name: "Score", color: s1, data: DATA.corr.map(d => [d[0], d[1]]) }], yFmt: v => fmt(v), xFmt: x => { const r = DATA.corr.find(d => d[0] === x); return `${x} · rank ${r[2]}`; }, xTicks: range(2012, 2024, 2), yMin: 30, yMax: 45, endLabels: true });
   lineChart("c-gdp", { series: [{ name: "Real GDP growth", color: s1, data: DATA.gdp_growth }], yFmt: (v, e) => (v > 0 ? "+" : "") + fmt(v, e ? 1 : 0) + "%", xFmt: qLabel, xTicks: range(2016, 2026, 2), endLabels: true });
   lineChart("c-credit", { series: [{ name: "Credit growth", color: s1, data: DATA.credit }], yFmt: (v, e) => (v > 0 ? "+" : "") + fmt(v, e ? 1 : 0) + "%", xFmt: mLabel, xTicks: range(2010, 2026, 2), endLabels: true });
-  lineChart("c-funds", { series: [{ name: "Net assets", color: s1, data: DATA.funds }], yFmt: (v, e) => fmt(v, e ? 1 : 0), unit: " bn", xFmt: mLabel, xTicks: range(2020, 2026, 1), area: true, endLabels: true });
+  lineChart("c-funds", { series: [{ name: "Net assets", color: s1, data: DATA.funds }], yFmt: (v, e) => fmt(v, e ? 1 : 0), unit: " bn", xFmt: mLabel, xTicks: range(2016, 2026, 2), area: true, endLabels: true });
   hbar("c-startups", DATA.startup_city.map(r => [r[0].replace(/\b\w/g, ch => ch.toUpperCase()), r[1]]), { name: "Startups", fmt: v => fmt(v) });
   columnChart("c-pensions", { name: "Contributors per pensioner", data: DATA.pension_ratio.map(d => [d[0], d[1], s1]), yFmt: (v, e) => fmt(v, e ? 2 : 0), labelValues: true, h: 220 });
   hbar("c-services", DATA.services.map(r => [REGION_SHORT[r[0]] || r[0], r[1]]), { name: "Centres and dispensaries per 100,000 people", fmt: (v, e) => fmt(v, 1) });
