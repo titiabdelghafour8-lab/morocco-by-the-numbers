@@ -24,6 +24,28 @@ uv run assistant ask "Est-ce une année de sécheresse dans le Souss ?"
 uv run assistant ask "كم ارتفعت أسعار المواد الغذائية في فاس؟" --json
 ```
 
+### The web page
+
+```bash
+uv run assistant web                    # http://127.0.0.1:8000, uses GEMINI_MODEL
+uv run assistant web --offline          # same page, no API (keyword routing): for checks and rehearsals
+```
+
+One chat column in French or Arabic (toggle at the top; the whole page mirrors right to left in Arabic). Each
+answer is laid out in its own language and direction, with:
+
+- the answer text;
+- a notice when numbers were removed, or when it is a saved answer replayed because every model was busy;
+- **source cards**: dataset title (link to data.gov.ma), publisher;
+- **notes** (collapsed): the caveats, in the answer's language when the app wrote them, in English (marked, laid out
+  left to right) when they come from `data/quality.json`;
+- the ODbL credit and the model that answered.
+
+The server keeps the key, the tool results and the reason a model was busy (logged); the browser only gets the
+answer, its sources and notes. Each browser tab has its own conversation (kept in memory, up to 200, oldest dropped).
+The page loads no script from elsewhere and runs under a strict Content-Security-Policy; fonts come from Google
+Fonts. It listens on 127.0.0.1 only unless you pass `--host`.
+
 Without a key, `ASSISTANT_PROVIDER=offline` routes each question to one tool by keyword and reads back the main
 figure, with the same checks and sources. It is meant for demos and tests, not for real conversations.
 
@@ -98,7 +120,8 @@ which searches data.gov.ma live. Every result has `data`, `sources` (title, publ
 - **Language.** The answer must be in the language of the question (Arabic script, Darija included, gets Arabic).
 
 Known limits: numbers written as words ("two-thirds", "ثلث") are not checked; small integers (1 to 12) are often
-supported by months or quarters in the tool data; caveats and tool labels are in English for now.
+supported by months or quarters in the tool data; caveats from `data/quality.json` and tool labels are in English for now; the app's own caveats are in French
+and Arabic (`i18n.py`, machine-drafted: to be reviewed by a native speaker).
 
 ## Tests
 
@@ -106,5 +129,6 @@ supported by months or quarters in the tool data; caveats and tool labels are in
 uv run pytest apps/assistant
 ```
 
+Browser tests (`tests/e2e`, Playwright) run the page with the offline model on desktop/light and phone/dark.
 No test calls an API: a scripted fake model drives the tool loop, and the Gemini adapter is tested against a fake
 client with real `google-genai` types. `tests/features/assistant.feature` holds the Gherkin scenarios.

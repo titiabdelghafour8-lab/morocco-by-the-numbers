@@ -75,6 +75,28 @@ class Series:
 
 BREAK_2017 = "HCP changed its employment survey method in 2017: compare jobless rates from 2017 on only."
 CPI_NOTE = "Rates are year-on-year changes calculated from the HCP price index (base 100 in 2017)."
+DROUGHT_GAPS = "Years with too many missing days are left out of the drought index."
+FACILITIES_SCOPE = (
+    "Counts are public facilities, not beds or staff; private clinics are excluded and the hospital list has no "
+    "university hospitals."
+)
+FACILITIES_NO_ADDRESS = "The data has no addresses or coordinates: it cannot tell which centre is nearest."
+PARLIAMENT_MODEL = (
+    "Topics come from a statistical topic model over the question subjects; 'mixed' topics group questions by place."
+)
+PARLIAMENT_SHARES = "Shares are of all written and oral questions in that year."
+PORTAL_NOT_ANALYSED = "These datasets have not been analysed by this assistant: it can point to them but not quote figures."
+FIXED_CAVEATS = (
+    BREAK_2017,
+    CPI_NOTE,
+    DROUGHT_GAPS,
+    FACILITIES_SCOPE,
+    FACILITIES_NO_ADDRESS,
+    PARLIAMENT_MODEL,
+    PARLIAMENT_SHARES,
+    PORTAL_NOT_ANALYSED,
+)
+"""Caveats written by this app (translated in i18n.py); others come from data/quality.json, in English."""
 
 SERIES: dict[str, Series] = {
     "unemployment_total": Series("u_total", "Unemployment rate, national", "%", "quarterly", "u_age", caveat=BREAK_2017),
@@ -353,7 +375,7 @@ class Toolbox:
             "spi": "SPI below -1 is a dry year; between -1 and 1 near normal. Hydrological years run September to August.",
             "flow": "flow_before: mean river flow 1971-1999 (m3/s); flow_after: since 2000.",
         }
-        caveats = ("Years with too many missing days are left out of the drought index.",)
+        caveats = (DROUGHT_GAPS,)
         return ToolResult(data, self._src("ybt", "aitmelloul_flow", file="water"), caveats)
 
     def facilities(self, region: str | None = None) -> ToolResult:
@@ -373,11 +395,7 @@ class Toolbox:
             if not picked:
                 raise ToolError(f"unknown region {region!r}; regions: {', '.join(r['region'] for r in rows)}")
             rows = picked
-        caveats = (
-            "Counts are public facilities, not beds or staff; private clinics are excluded and the hospital list has no "
-            "university hospitals.",
-            "The data has no addresses or coordinates: it cannot tell which centre is nearest.",
-        )
+        caveats = (FACILITIES_SCOPE, FACILITIES_NO_ADDRESS)
         units = {
             "primary_care_per_100k": "public primary health centres and dispensaries per 100,000 residents",
             "hospitals_per_million": "public hospitals per 1,000,000 residents",
@@ -416,10 +434,7 @@ class Toolbox:
             for t in topics
         ]
         data = {"questions_total": p["summary"]["questions"], "years": years, "topics": out}
-        caveats = (
-            "Topics come from a statistical topic model over the question subjects; 'mixed' topics group questions by place.",
-            "Shares are of all written and oral questions in that year.",
-        )
+        caveats = (PARLIAMENT_MODEL, PARLIAMENT_SHARES)
         return ToolResult(data, self._src("parliament", "oral", file="parliament"), caveats)
 
     def data_quality(self, dataset: str | None = None) -> ToolResult:
@@ -445,5 +460,5 @@ class Toolbox:
             for h in hits
         ]
         data = {"query": query, "results": results, "analysed": False}
-        caveats = ("These datasets have not been analysed by this assistant: it can point to them but not quote figures.",)
+        caveats = (PORTAL_NOT_ANALYSED,)
         return ToolResult(data, tuple(Source(**r) for r in results), caveats)

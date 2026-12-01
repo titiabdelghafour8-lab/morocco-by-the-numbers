@@ -78,9 +78,9 @@ uv run mbn claims                # every page should report all its claims holdi
 ## Tests
 
 ```bash
-uv run pytest --ignore=tests/e2e                 # unit, property, contract, BDD and golden tests
+uv run pytest --ignore=tests/e2e --ignore=apps/assistant/tests/e2e   # unit, property, contract, BDD and golden tests
 uv run playwright install chromium               # once
-uv run pytest tests/e2e                          # every page in a browser, desktop and phone
+uv run pytest tests/e2e apps/assistant/tests/e2e   # every page in a browser, desktop and phone
 uv run ruff check src tests && uv run mypy       # lint and types
 ```
 

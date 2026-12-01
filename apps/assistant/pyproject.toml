@@ -9,6 +9,8 @@ dependencies = [
     "mbn",
     "datagovma",
     "google-genai>=3.5,<4",
+    "fastapi>=0.160,<1",
+    "uvicorn>=0.50,<1",
 ]
 
 [project.scripts]

@@ -44,6 +44,7 @@ dev = [
     "pandas-stubs>=2.2",
     "pre-commit>=4",
     "mbn-assistant",
+    "httpx>=0.28",
 ]
 
 [tool.uv.workspace]

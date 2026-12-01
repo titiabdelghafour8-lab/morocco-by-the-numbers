@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Questions sur les données publiques du Maroc, avec la source de chaque chiffre. أسئلة حول البيانات العمومية للمغرب مع مصدر كل رقم.">
+<title>Assistant · Morocco by the Numbers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/" data-i18n="brand">Morocco by the Numbers</a>
+    <div class="top-actions">
+      <button type="button" class="ghost" id="reset" data-i18n="reset" hidden>Nouvelle conversation</button>
+      <div class="lang" role="group" aria-label="Langue · اللغة">
+        <button type="button" data-lang="fr" aria-pressed="true" lang="fr">FR</button>
+        <button type="button" data-lang="ar" aria-pressed="false" lang="ar">العربية</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <section class="intro" id="intro">
+    <h1 data-i18n="title">Posez une question sur les données publiques du Maroc</h1>
+    <p class="lead" data-i18n="lead">Chaque chiffre vient d'un jeu de données de data.gov.ma, cité sous la réponse.</p>
+    <p class="label" id="examples-label" data-i18n="examples">Exemples</p>
+    <ul class="examples" id="examples" aria-labelledby="examples-label"></ul>
+  </section>
+  <ol class="log" id="log" aria-live="polite"></ol>
+</main>
+
+<form class="ask" id="ask" novalidate>
+  <div class="ask-in">
+    <label for="q" class="sr" data-i18n="label">Votre question</label>
+    <textarea id="q" name="q" rows="1" dir="auto" maxlength="500" autocomplete="off"></textarea>
+    <button type="submit" id="send" data-i18n="send">Envoyer</button>
+  </div>
+  <p class="privacy" data-i18n="privacy">N'écrivez pas d'informations personnelles.</p>
+</form>
+</body>
+</html>
