@@ -43,13 +43,15 @@ dev = [
     "mypy>=1.13",
     "pandas-stubs>=2.2",
     "pre-commit>=4",
+    "mbn-assistant",
 ]
 
 [tool.uv.workspace]
-members = ["packages/datagovma"]
+members = ["packages/datagovma", "apps/assistant"]
 
 [tool.uv.sources]
 datagovma = { workspace = true }
+mbn-assistant = { workspace = true }
 
 [build-system]
 requires = ["hatchling>=1.25"]
@@ -61,7 +63,7 @@ packages = ["src/mbn"]
 [tool.ruff]
 line-length = 130
 target-version = "py312"
-src = ["src", "tests", "packages/datagovma/src"]
+src = ["src", "tests", "packages/datagovma/src", "apps/assistant/src"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
@@ -70,7 +72,7 @@ ignore = ["E501", "RUF001", "RUF002", "RUF003", "SIM108", "E731"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["src/mbn", "packages/datagovma/src/datagovma"]
+files = ["src/mbn", "packages/datagovma/src/datagovma", "apps/assistant/src/mbn_assistant"]
 plugins = ["pandera.mypy"]
 
 [[tool.mypy.overrides]]
@@ -78,7 +80,7 @@ module = ["openpyxl.*", "xlrd.*", "pymannkendall.*", "pyhomogeneity.*", "climate
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "packages/datagovma/tests"]
+testpaths = ["tests", "packages/datagovma/tests", "apps/assistant/tests"]
 addopts = "-ra --strict-markers -p no:cacheprovider"
 filterwarnings = ["ignore:Workbook contains no default style:UserWarning"]
 bdd_features_base_dir = "tests/features"

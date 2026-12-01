@@ -1,0 +1,153 @@
+{
+  "note": "Saved demo answers, replayed and re-checked only when every model is busy.",
+  "answers": [
+    {
+      "question": "Combien les prix alimentaires ont-ils augmenté à Fès cette année ?",
+      "lang": "fr",
+      "text": "Selon le Haut-Commissariat au Plan (HCP), les prix des produits alimentaires et boissons non alcoolisées à Fès ont baissé de 5,75 % sur un an en août 2026. L'indice des prix est calculé sur une base 100 en 2017. Les taux mesurent des variations sur un an calculées à partir de l'indice des prix du HCP.",
+      "calls": [
+        {
+          "name": "prices",
+          "args": {
+            "city": "Fès",
+            "product": "alimentaires"
+          }
+        }
+      ],
+      "saved": "2026-12-01",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "question": "كم ارتفعت أسعار المواد الغذائية في فاس؟",
+      "lang": "ar",
+      "text": "انخفضت أسعار المواد الغذائية والمشروبات غير الكحولية في مدينة فاس بنسبة 5.75% على أساس سنوي في شهر غشت 2026 وفقاً لمعطيات المندوبية السامية للتخطيط (HCP). تُحسب هذه التغيرات السنوية استناداً إلى الرقم الاستدلالي للأثمان عند الاستهلاك (بأساس 100 في سنة 2017)، مع العلم أن المندوبية قد تعيد مراجعة الشهور السابقة.",
+      "calls": [
+        {
+          "name": "prices",
+          "args": {
+            "product": "alimentaires",
+            "city": "Fès"
+          }
+        }
+      ],
+      "saved": "2026-12-01",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "question": "Est-ce une année de sécheresse dans le Souss ?",
+      "lang": "fr",
+      "text": "Selon l'Agence du Bassin Hydraulique de Souss Massa, l'indice de sécheresse SPI12 à la station du barrage Youssef Ben Tachfine s'établit à -0,58 en août 2024, ce qui correspond à une situation proche de la normale. L'Agence note toutefois des lacunes avec 9 années incomplètes sur la période 1967-2024, à prendre en compte lors de la lecture des données.",
+      "calls": [
+        {
+          "name": "drought",
+          "args": {}
+        }
+      ],
+      "saved": "2026-12-01",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "question": "هل هذه سنة جفاف في سوس؟",
+      "lang": "ar",
+      "text": "تشير بيانات وكالة الحوض المائي لسوس ماسة عند سد يوسف بن تاشفين إلى أن مؤشر الجفاف بلغ ناقص 0.58 في غشت 2024، وهو ما يقع ضمن الفئة العادية. تظهر البيانات اتجاها تنازليا في التساقطات المطرية بمعدل 13.5 ملم في العقد الواحد. يجب الأخذ بعين الاعتبار أن السنوات التي عرفت أياما ناقصة كثيرة قد تم استبعادها من مؤشر الجفاف.",
+      "calls": [
+        {
+          "name": "drought",
+          "args": {}
+        }
+      ],
+      "saved": "2026-12-01",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "question": "Quel est le taux de chômage des jeunes ?",
+      "lang": "fr",
+      "text": "Selon le Haut-Commissariat au Plan (HCP), le taux de chômage des jeunes (âgés de 15 à 24 ans) s'élève à 37,2 % au quatrième trimestre 2025. Le HCP précise toutefois que sa méthode d'enquête sur l'emploi a changé en 2017, ce qui invite à comparer les taux de chômage à partir de cette date uniquement.",
+      "calls": [
+        {
+          "name": "get_series",
+          "args": {
+            "name": "unemployment_youth"
+          }
+        }
+      ],
+      "saved": "2026-12-01",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "question": "ما هي نسبة البطالة عند الشباب؟",
+      "lang": "ar",
+      "text": "بلغت نسبة البطالة لدى الشباب (فئة 15-24 سنة) 37.2 بالمائة في الفصل الرابع من سنة 2025 حسب معطيات المندوبية السامية للتخطيط (HCP). تُشير المندوبية إلى أنه تم تغيير منهجية البحث في الشغل سنة 2017، مما يقتضي مقارنة معدلات البطالة من سنة 2017 فصاعداً فقط.",
+      "calls": [
+        {
+          "name": "get_series",
+          "args": {
+            "name": "unemployment_youth"
+          }
+        }
+      ],
+      "saved": "2026-12-01",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "question": "كم عدد المراكز الصحية العمومية لكل ساكن في جهة سوس ماسة؟",
+      "lang": "ar",
+      "text": "أفادت بيانات وزارة الصحة والحماية الاجتماعية أن جهة سوس ماسة تتوفر على 10.5 مركزاً للرعاية الصحية الأولية لكل 100 ألف نسمة، استناداً إلى إحصاء 2024. كما تسجل الجهة 4.3 مستشفى لكل مليون نسمة. تشمل هذه الأرقام المرافق العامة فقط ولا تتضمن المصحات الخاصة.",
+      "calls": [
+        {
+          "name": "facilities",
+          "args": {
+            "region": "Souss-Massa"
+          }
+        }
+      ],
+      "saved": "2026-12-01",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "question": "Sur quoi les députés posent-ils des questions à propos de l'eau ?",
+      "lang": "fr",
+      "text": "Les députés interrogent le gouvernement sur trois thèmes principaux liés à l'eau entre 2017 et 2023 : les ressources en eau, l'irrigation et l'énergie, l'eau potable en milieu rural, ainsi que les coupures d'eau et d'électricité. Leurs questions abordent par exemple la gestion des ressources hydriques, le raccordement des zones rurales et montagnardes ou encore les coupures fréquentes dans différentes provinces. Ces données proviennent des listes des questions écrites et orales du Parlement. Les thèmes proviennent d'un modèle statistique appliqué aux sujets des questions.",
+      "calls": [
+        {
+          "name": "parliament_topics",
+          "args": {
+            "query": "eau"
+          }
+        }
+      ],
+      "saved": "2026-12-01",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "question": "ما هي المواضيع التي يسأل عنها النواب حول الماء؟",
+      "lang": "ar",
+      "text": "أظهرت بيانات البرلمان المتاحة (التي جمعها البرلمان) أن أسئلة النواب حول الماء تمحورت حول مواضيع مثل الماء الصالح للشرب بالعالم القروي، وحصيلة الوزارات حسب الجهة، وانقطاعات الماء والكهرباء. وتجدر الإشارة إلى أن المواضيع تأتي من نموذج موضوعاتي إحصائي لمواضيع الأسئلة، كما أن النسب المئوية تحتسب من مجموع الأسئلة المكتوبة والشفوية في كل سنة.",
+      "calls": [
+        {
+          "name": "parliament_topics",
+          "args": {
+            "query": "الماء"
+          }
+        }
+      ],
+      "saved": "2026-12-01",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "question": "Combien y a-t-il de centres de santé publics par habitant dans la région Souss-Massa ?",
+      "lang": "fr",
+      "text": "Selon les données du Ministère de la Santé (MSPS), la région Souss-Massa compte 10,5 centres de soins de santé primaire et dispensaires pour 100 000 habitants (sur la base du recensement de 2024 de l'HCP). La région dispose également de 4,3 hôpitaux publics par million d'habitants. À noter que ces chiffres recensent uniquement les établissements publics (hors cliniques privées) et ne mesurent ni le nombre de lits ni le personnel disponible.",
+      "calls": [
+        {
+          "name": "facilities",
+          "args": {
+            "region": "Souss-Massa"
+          }
+        }
+      ],
+      "saved": "2026-12-01",
+      "model": "gemini-3.5-flash-lite"
+    }
+  ]
+}

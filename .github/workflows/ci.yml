@@ -33,8 +33,8 @@ jobs:
 
       - name: Lint and format
         run: |
-          uv run ruff check src tests packages
-          uv run ruff format --check src tests packages
+          uv run ruff check src tests packages apps
+          uv run ruff format --check src tests packages apps
 
       - name: Types
         run: uv run mypy

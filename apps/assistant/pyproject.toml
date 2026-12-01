@@ -1,0 +1,26 @@
+[project]
+name = "mbn-assistant"
+version = "0.1.0"
+description = "A citizen assistant that answers questions from data.gov.ma in Arabic and French, citing every source"
+readme = "README.md"
+license = { text = "MIT (code); ODbL (data)" }
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "mbn",
+    "datagovma",
+    "google-genai>=3.5,<4",
+]
+
+[project.scripts]
+assistant = "mbn_assistant.cli:main"
+
+[tool.uv.sources]
+mbn = { workspace = true }
+datagovma = { workspace = true }
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mbn_assistant"]

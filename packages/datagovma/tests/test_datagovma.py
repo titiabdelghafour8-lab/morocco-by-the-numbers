@@ -25,6 +25,17 @@ def _portal(datasets: list[dict[str, Any]]) -> ckan.Fetch:
     return fetch
 
 
+def test_find_sends_the_query_and_returns_the_results() -> None:
+    urls: list[str] = []
+
+    def fetch(url: str) -> dict[str, Any]:
+        urls.append(url)
+        return {"result": {"count": 1, "results": [{"name": "liste-des-pharmacies"}]}}
+
+    assert ckan.find("pharmacies de garde", rows=3, fetch=fetch) == [{"name": "liste-des-pharmacies"}]
+    assert urls == [ckan.CKAN_API + "/package_search?q=pharmacies+de+garde&rows=3"]
+
+
 def test_watch_and_diff() -> None:
     portal = _portal([{"name": "data_i4166", "metadata_modified": "2026-10-30T10:55:18.123Z"}])
     state = ckan.watched_state(["data_i41*"], fetch=portal)
