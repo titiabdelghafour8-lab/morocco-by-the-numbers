@@ -13,7 +13,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-import httpx
 from google import genai
 from google.genai import errors, types
 
@@ -66,14 +65,21 @@ class GeminiModel:
                 raise
             except errors.ServerError as e:
                 raise ProviderBusy(f"server error ({e.code} {e.status})") from e
-            except httpx.TimeoutException as e:
-                raise ProviderBusy("no answer within the time limit") from e
+            except Exception as e:
+                if _is_timeout(e):
+                    raise ProviderBusy("no answer within the time limit") from e
+                raise
 
         if self.sleep is None:
             response = with_retries(call, attempts=self.attempts)
         else:
             response = with_retries(call, attempts=self.attempts, sleep=self.sleep)
         return _message(response)
+
+
+def _is_timeout(e: Exception) -> bool:
+    """A client-side timeout from httpx or httpx2 (the SDK may use either): match by class name, not import."""
+    return any(c.__name__ == "TimeoutException" for c in type(e).__mro__)
 
 
 def _declaration(t: ToolSpec) -> types.FunctionDeclaration:

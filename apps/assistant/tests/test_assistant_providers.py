@@ -7,7 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 from google.genai import errors, types
 
@@ -79,8 +79,14 @@ def test_gemini_rate_limit_becomes_provider_busy() -> None:
 
 
 def test_a_request_over_the_time_limit_becomes_provider_busy() -> None:
-    fake = FakeModels([httpx.ReadTimeout("slow")])
-    with pytest.raises(ProviderBusy):
+    fake = FakeModels([httpx2.ReadTimeout("slow")])
+    with pytest.raises(ProviderBusy, match="time limit"):
+        GeminiModel(client=_client(fake), model="m", attempts=1).generate("s", [Message.user("x")], [])
+
+
+def test_unexpected_errors_are_not_hidden() -> None:
+    fake = FakeModels([ValueError("bug")])
+    with pytest.raises(ValueError):
         GeminiModel(client=_client(fake), model="m", attempts=1).generate("s", [Message.user("x")], [])
 
 
