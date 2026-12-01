@@ -378,7 +378,13 @@ class Toolbox:
             "university hospitals.",
             "The data has no addresses or coordinates: it cannot tell which centre is nearest.",
         )
-        data = {"regions": rows, "national_totals": d["services_totals"]}
+        units = {
+            "primary_care_per_100k": "public primary health centres and dispensaries per 100,000 residents",
+            "hospitals_per_million": "public hospitals per 1,000,000 residents",
+            "primary_schools_per_100k": "public primary schools per 100,000 residents",
+            "population_2024": "residents, 2024 census (HCP)",
+        }
+        data = {"regions": rows, "units": units, "national_totals": d["services_totals"]}
         return ToolResult(data, self._src("primary_care", "hospitals", "schools"), caveats)
 
     def parliament_topics(self, query: str | None = None, year: int | None = None) -> ToolResult:

@@ -112,6 +112,7 @@ def test_facilities_by_region_gives_rates_and_no_invented_counts(tb: Toolbox) ->
     assert row["region"] == "Souss-Massa"
     assert {"primary_care_per_100k", "hospitals_per_million", "primary_schools_per_100k", "population_2024"} <= set(row)
     assert r.data["national_totals"]["primary_care"] == 3086
+    assert "100,000 residents" in r.data["units"]["primary_care_per_100k"]  # units in words, not only in field names
     assert any("coordinates" in c or "address" in c for c in r.caveats)
 
 
