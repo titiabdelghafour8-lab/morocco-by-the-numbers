@@ -1,0 +1,44 @@
+name: Deploy to Hugging Face
+
+# After CI passes on main (or when started by hand), push the assistant to its Hugging Face Space; Hugging Face then
+# rebuilds the Docker image and restarts the app. Needs the repository variable HF_SPACE (owner/space-name) and the
+# secret HF_TOKEN (a Hugging Face token with write access). The Gemini key lives in the Space's own secrets, not here.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-space
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: vars.HF_SPACE != '' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Build the Space folder
+        run: python3 apps/assistant/src/mbn_assistant/space.py space
+
+      - name: Push it to the Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          test -n "$HF_TOKEN" || { echo "Add the HF_TOKEN secret first (see apps/assistant/README.md, Deploy)"; exit 1; }
+          cd space
+          git init -q -b main
+          git add -A
+          git -c user.name="deploy" -c user.email="deploy@users.noreply.github.com" commit -q -m "Deploy ${GITHUB_SHA::7} from GitHub"
+          git push --force -q "https://hf:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" main
+          echo "Deployed: https://huggingface.co/spaces/${HF_SPACE}"
