@@ -92,6 +92,52 @@ uv run assistant cache list
 
 Only clean answers are saved: not refused, nothing removed, built from tool results. Rebuild before a demo.
 
+## Docker
+
+The `Dockerfile` at the repository root builds the assistant as one image (about 820 MB: Python, the libraries and
+the published data in `data/`, not the raw downloads). It runs as a normal user and serves the page on `$PORT`
+(default 8000), with a health check at `/healthz`. The key is never in the image (`.dockerignore` leaves out `.env`);
+it comes in when the container starts.
+
+```bash
+docker compose up --build                       # reads .env; http://127.0.0.1:8000
+docker build -t mbn-assistant .                 # or by hand
+docker run --rm -p 127.0.0.1:8000:8000 --env-file .env mbn-assistant
+docker run --rm -p 127.0.0.1:8000:8000 -e ASSISTANT_PROVIDER=offline mbn-assistant   # no key, no API
+```
+
+CI builds the image on every pull request and checks that it starts, answers in Arabic with sources, applies the rate
+limit, runs as a normal user and contains no `.env`.
+
+### Rate limit
+
+A public link shares one free Gemini quota between everyone, so `/api/ask` is limited to
+`ASSISTANT_RATE_PER_MIN` questions per minute per visitor (default 10) and `ASSISTANT_RATE_GLOBAL_PER_MIN` for the
+whole server (default 30). Over the limit, the visitor gets a polite "wait a minute" in their language (HTTP 429).
+Questions refused before the model (personal data, predictions) do not count.
+
+## Deploy (public link)
+
+Any host that runs a Dockerfile works. Two free options:
+
+- **Render** (simplest): New → Web Service → connect the GitHub repository → it finds the `Dockerfile`. Add the
+  environment variables below in its dashboard. Render sets `PORT` itself.
+- **Hugging Face Spaces**: create a Space with the Docker SDK, push this repository to it, set `app_port: 8000` in the
+  Space's README header, and add the variables below as Space secrets.
+
+Variables (set them in the host's settings; **paste the key into the host's secret field yourself, never into code**):
+
+| Variable | Value |
+|---|---|
+| `GEMINI_API_KEY` | your key (as a secret) |
+| `GEMINI_MODEL` | for example `gemini-3.8-flash,gemini-3.5-flash-lite,gemini-3.5-flash` |
+| `ASSISTANT_PROVIDER` | `gemini` |
+| `ASSISTANT_RATE_PER_MIN`, `ASSISTANT_RATE_GLOBAL_PER_MIN` | optional, defaults 10 and 30 |
+
+Before a demo: free plans usually put the app to sleep when nobody uses it, so open the link a minute before. Run
+`uv run assistant cache build` and redeploy if the data changed, so the saved answers match. The image sets
+`FORWARDED_ALLOW_IPS=*` so the rate limit sees each visitor behind the host's proxy.
+
 ## Tools
 
 All tools read the files the site publishes (`data/*.json`, `data/prices_latest.csv`) except `search_portal`,

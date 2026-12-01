@@ -56,3 +56,36 @@ jobs:
 
       - name: Pages in a browser (desktop and phone, light and dark)
         run: uv run pytest tests/e2e apps/assistant/tests/e2e
+
+  docker:
+    # The assistant's image builds, starts without a key (offline provider), answers, and holds no secrets.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -t mbn-assistant .
+
+      - name: Start it offline (no API, no key)
+        run: docker run -d --name assistant -p 8000:8000 -e ASSISTANT_PROVIDER=offline mbn-assistant
+
+      - name: Health check, page, an Arabic answer, the rate limit
+        run: |
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/healthz && break; sleep 1; done
+          curl -sf http://127.0.0.1:8000/healthz | grep -q '"ok":true'
+          curl -sf -o /dev/null http://127.0.0.1:8000/
+          printf '%s' '{"question":"ما هي نسبة البطالة عند الشباب؟"}' > ar.json
+          curl -sf -X POST http://127.0.0.1:8000/api/ask -H 'Content-Type: application/json' --data-binary @ar.json > answer.json
+          python3 -c "import json; a=json.load(open('answer.json')); assert a['dir']=='rtl' and a['sources'], a"
+          codes=$(for i in $(seq 1 12); do curl -s -o /dev/null -w '%{http_code} ' -X POST http://127.0.0.1:8000/api/ask -H 'Content-Type: application/json' --data-binary '{"question":"Secheresse dans le Souss ?"}'; done)
+          echo "$codes" | grep -q 429
+
+      - name: Runs as a normal user, with no secrets or raw downloads inside
+        run: |
+          test "$(docker exec assistant id -un)" = app
+          docker exec assistant sh -c 'test ! -e /app/.env && test ! -d /app/datasets && test ! -d /app/tests'
+
+      - name: Logs (on failure)
+        if: failure()
+        run: docker logs assistant

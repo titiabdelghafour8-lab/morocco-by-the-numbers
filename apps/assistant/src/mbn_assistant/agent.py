@@ -78,6 +78,11 @@ TEXTS: dict[str, dict[str, str]] = {
         "ar": "حُذفت بعض الأرقام من هذا الجواب لأن أي مصدر لا يؤكدها.",
         "en": "Some figures were removed from this answer: no source confirms them.",
     },
+    "rate_limited": {
+        "fr": "Beaucoup de questions en peu de temps. Merci d'attendre une minute avant la prochaine.",
+        "ar": "أسئلة كثيرة في وقت قصير. المرجو الانتظار دقيقة قبل السؤال التالي.",
+        "en": "Many questions in a short time. Please wait a minute before the next one.",
+    },
     "removed_person": {
         "fr": "Une partie de la réponse a été retirée : elle nommait une personne.",
         "ar": "حُذف جزء من الجواب لأنه يذكر اسم شخص.",

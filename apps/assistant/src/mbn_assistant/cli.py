@@ -118,10 +118,17 @@ def serve(s: Settings, host: str, port: int) -> int:
     cache = AnswerCache(s.cache_path)
     toolbox = Toolbox()
     pool = ModelPool(models)  # one for every visitor: a model found busy is skipped for everyone
-    app = create_app(lambda: Agent(pool, toolbox, cache=cache))
+    info = {"provider": s.provider, "models": len(models), "saved_answers": len(cache.entries)}
+    app = create_app(
+        lambda: Agent(pool, toolbox, cache=cache),
+        per_client_per_min=s.rate_per_min,
+        global_per_min=s.rate_global_per_min,
+        info=info,
+    )
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    print(f"Assistant: http://{host}:{port}  ({s})")
-    uvicorn.run(app, host=host, port=port, log_level="warning")
+    print(f"Assistant: http://{host}:{port}  ({s})", flush=True)
+    # Behind a host's proxy, set FORWARDED_ALLOW_IPS (uvicorn reads it) so the rate limit sees each visitor's address.
+    uvicorn.run(app, host=host, port=port, log_level="warning", proxy_headers=True)
     return 0
 
 
@@ -135,8 +142,8 @@ def main(argv: Sequence[str] | None = None, env: MutableMapping[str, str] | None
     p = argparse.ArgumentParser(prog="assistant", description="Answers questions from data.gov.ma, citing every source.")
     sub = p.add_subparsers(dest="cmd", required=True)
     web = sub.add_parser("web", help="serve the chat page (local only by default)")
-    web.add_argument("--host", default="127.0.0.1", help="127.0.0.1 keeps it on this computer")
-    web.add_argument("--port", type=int, default=8000)
+    web.add_argument("--host", default="127.0.0.1", help="127.0.0.1 keeps it on this computer; 0.0.0.0 in a container")
+    web.add_argument("--port", type=int, default=int(env.get("PORT", "8000")), help="default: $PORT, else 8000")
     web.add_argument("--offline", action="store_true", help="no API: keyword routing (for checks and demos)")
     sub.add_parser("chat", help="interactive chat")
     ask = sub.add_parser("ask", help="answer one question")

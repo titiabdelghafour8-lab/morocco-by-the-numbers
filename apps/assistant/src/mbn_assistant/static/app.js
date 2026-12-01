@@ -188,9 +188,9 @@ async function ask(question, { echo = true } = {}) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question: q, session }),
     });
-    if (!r.ok) throw new Error(String(r.status));
+    if (!r.ok && r.status !== 429) throw new Error(String(r.status)); // 429: a polite "wait a minute" answer
     const a = await r.json();
-    session = a.session;
+    if (a.session) session = a.session;
     store.set("sessionStorage", "assistant-session", session);
     renderAnswer(pending, a);
     scrollTo(pending);
