@@ -18,3 +18,10 @@ summary.md
 claims.txt
 issue.md
 data/sources_state.new.json
+.cache/
+
+# Secrets: API keys live in .env files, never in git (copy .env.example to .env)
+.env
+.env.*
+!.env.example
+*.key

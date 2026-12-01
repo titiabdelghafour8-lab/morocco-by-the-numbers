@@ -124,3 +124,6 @@ table.mini td.n { text-align: right; font-family: var(--mono) }
 .pill.ok { color: var(--s3) }
 .pill.fixed { color: var(--s1) }
 .pill.warn { color: var(--s2) }
+
+.table-scroll { overflow-x: auto; max-width: 100% }
+.method-part { display: grid; gap: 10px }

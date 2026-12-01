@@ -84,3 +84,21 @@ def diversity(topic_words: list[list[str]]) -> float:
     """Share of distinct words among all topics' top words (1 = no word shared between topics)."""
     allw = [w for ws in topic_words for w in ws]
     return len(set(allw)) / len(allw) if allw else 0.0
+
+
+BENCHMARK_SCORES = ("coherence_npmi", "diversity", "area_accuracy")
+
+
+def rank_encoders(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Rank encoders by their average rank on coherence, diversity and area accuracy (higher is better on each).
+
+    Ties share the better rank; the result is sorted best first and each row gets ``mean_rank``.
+    """
+    out = [dict(r) for r in rows]
+    for key in BENCHMARK_SCORES:
+        values = sorted({r[key] for r in out}, reverse=True)
+        for r in out:
+            r.setdefault("_ranks", []).append(values.index(r[key]) + 1)
+    for r in out:
+        r["mean_rank"] = round(sum(r.pop("_ranks")) / len(BENCHMARK_SCORES), 2)
+    return sorted(out, key=lambda r: (r["mean_rank"], -r["coherence_npmi"]))

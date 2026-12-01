@@ -22,6 +22,7 @@ from mbn.publish import data_export, site
 
 PARL_DIR = DATA_DIR / "parliament"
 MODEL_FILE = PARL_DIR / "topic_model.json"
+BENCHMARK_FILE = PARL_DIR / "encoder_benchmark.json"
 LABELS_FILE = PARL_DIR / "topic_labels.json"
 ASSIGN_FILE = PARL_DIR / "assignments.csv"
 DATA_FILE = DATA_DIR / "parliament.json"
@@ -137,6 +138,8 @@ def build(st: DatasetStore, updated: str | None = None) -> dict[str, Any]:
     assignments = pd.read_csv(ASSIGN_FILE, dtype={"number": str, "date": str}).rename(columns={"date": "date_key"})
     names = parliament.member_names(st.files("parlement/liste-des-depute*/*.xls*"))
     out = analyse(questions, assignments, data_export.read_json(MODEL_FILE), data_export.read_json(LABELS_FILE), names)
+    if BENCHMARK_FILE.exists():
+        out["benchmark"] = data_export.read_json(BENCHMARK_FILE)
     out["text"] = text(out)
     out["src"] = {
         "parliament": st.source("parlement/liste-des-questions-ecrites-de-la-session-d-avril").as_dict(),

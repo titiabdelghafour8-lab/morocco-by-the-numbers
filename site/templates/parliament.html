@@ -60,6 +60,11 @@
       <li><b>Names.</b> Each topic was named in Arabic, French and English after reading its keywords and sample questions. The names are kept in a reviewed file, and the site will not build if the model's topics change until the names are reviewed again.</li>
       <li><b>Checks.</b> Topic coherence (NPMI) {{coh_main}} and diversity {{div_main}}, against {{coh_base}} and {{div_base}} for a simple word-count baseline. As a check on meaning, a classifier that reads only the subject predicts which of {{clf_areas}} policy areas the question went to {{clf_acc}} of the time in {{clf_test}} (guessing the most common area: {{clf_base}}).</li>
     </ul>
+    <div id="bench" class="method-part">
+    <h3>Choosing the language model</h3>
+    <p>The same topic model was fitted on vectors from three encoders, with the same random seeds. Coherence (NPMI, higher means a topic's keywords appear together more often) and diversity (share of keywords not shared between topics) judge the topics; area accuracy is how often the vectors alone predict the ministry's policy area for 2022–2024 questions, after learning from earlier years. Every encoder was compared at 30 topics (for AraBERT the minimum cluster size had to be halved to reach 30). The page uses the encoder with the best average rank.</p>
+    <div class="table-scroll"><table class="mini" id="t-bench"><thead><tr><th>Encoder</th><th class="n">Coherence</th><th class="n">Diversity</th><th class="n">Area accuracy</th><th class="n">Mean rank</th></tr></thead><tbody></tbody></table></div>
+    </div>
     <h3>Limits</h3>
     <ul>
       <li>Topics are statistical groups, named by a person. Another seed or model would draw some boundaries differently.</li>
@@ -115,6 +120,8 @@ loadData("data/parliament.json").then(d => {
   cards.querySelectorAll(".card").forEach(b => b.addEventListener("click", () => { pick(+b.dataset.id); document.getElementById("detail").scrollIntoView({ block: "nearest", behavior: "smooth" }); }));
   current = (DATA.topics.find(t => t.kind === "theme") || DATA.topics[0]).id;
   pick(current);
+  if (DATA.benchmark) document.querySelector("#t-bench tbody").innerHTML = DATA.benchmark.rows.map(r => `<tr><td>${r.encoder}${r.encoder === DATA.benchmark.in_use ? " · used here" : ""}</td><td class="n">${fmt(r.coherence_npmi, 3)}</td><td class="n">${fmt(r.diversity, 2)}</td><td class="n">${fmt(r.area_accuracy * 100, 0)}%</td><td class="n">${fmt(r.mean_rank, 2)}</td></tr>`).join("");
+  else document.getElementById("bench").hidden = true;
   onRedraw(renderAll);
 });
 initThemeSwitch();

@@ -1,0 +1,37 @@
+{
+ "documents": 67111,
+ "seed": 42,
+ "rows": [
+  {
+   "encoder": "CAMeL-BERT MSA",
+   "model": "CAMeL-Lab/bert-base-arabic-camelbert-msa",
+   "topics": 30,
+   "min_cluster_size": 120,
+   "coherence_npmi": -0.063,
+   "diversity": 0.89,
+   "area_accuracy": 0.606,
+   "mean_rank": 1.67
+  },
+  {
+   "encoder": "AraBERT v0.2",
+   "model": "aubmindlab/bert-base-arabertv02",
+   "topics": 30,
+   "min_cluster_size": 60,
+   "coherence_npmi": -0.166,
+   "diversity": 0.84,
+   "area_accuracy": 0.62,
+   "mean_rank": 2.0
+  },
+  {
+   "encoder": "Multilingual MiniLM",
+   "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+   "topics": 30,
+   "min_cluster_size": 120,
+   "coherence_npmi": -0.214,
+   "diversity": 0.943,
+   "area_accuracy": 0.517,
+   "mean_rank": 2.33
+  }
+ ],
+ "in_use": "CAMeL-BERT MSA"
+}
