@@ -118,13 +118,18 @@ Questions refused before the model (personal data, predictions) do not count.
 
 ## Deploy (public link)
 
-Any host that runs a Dockerfile works. Two free options:
+Any host that runs a Dockerfile works. The project deploys to **Hugging Face Spaces** (free, no card):
 
-- **Render** (simplest, configured by `render.yaml`): New → Blueprint → connect the GitHub repository → Render reads
-  `render.yaml` (free plan, Frankfurt, health check, models, rate limits) and asks only for `GEMINI_API_KEY` → Deploy
-  Blueprint. It redeploys after each merge to `main` once CI is green. Render sets `PORT` itself (10000).
-- **Hugging Face Spaces**: create a Space with the Docker SDK, push this repository to it, set `app_port: 8000` in the
-  Space's README header, and add the variables below as Space secrets.
+1. On huggingface.co: create a Space with the **Docker** SDK (blank template), for example `mbn-assistant`.
+2. In the Space's **Settings → Variables and secrets**: add the secret `GEMINI_API_KEY`, and the variables below.
+3. Create a Hugging Face **access token** with write access (Settings → Access Tokens), then store it in GitHub:
+   `gh secret set HF_TOKEN` (paste it when asked) and `gh variable set HF_SPACE --body "<your-hf-name>/mbn-assistant"`.
+4. `.github/workflows/deploy-space.yml` then pushes the app to the Space after every merge to `main` once CI is green
+   (or by hand: Actions → Deploy to Hugging Face → Run workflow). It sends only what the image needs, built by
+   `apps/assistant/src/mbn_assistant/space.py`, with a Space README whose header sets `sdk: docker` and `app_port: 8000`.
+   The app is at `https://<your-hf-name>-mbn-assistant.hf.space`.
+
+**Render** also works (`render.yaml`: New → Blueprint), but Render asks for a card check even on the free plan.
 
 Variables (set them in the host's settings; **paste the key into the host's secret field yourself, never into code**):
 

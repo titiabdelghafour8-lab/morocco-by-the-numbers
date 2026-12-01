@@ -17,16 +17,14 @@ WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
 COPY packages/datagovma/pyproject.toml packages/datagovma/README.md packages/datagovma/
 COPY apps/assistant/pyproject.toml apps/assistant/README.md apps/assistant/
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --package mbn-assistant --no-install-workspace
+RUN uv sync --frozen --no-dev --package mbn-assistant --no-install-workspace
 
 # Then the code and the published data.
 COPY src/ src/
 COPY packages/datagovma/src/ packages/datagovma/src/
 COPY apps/assistant/ apps/assistant/
 COPY data/ data/
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --package mbn-assistant
+RUN uv sync --frozen --no-dev --package mbn-assistant
 
 # --- run: the same files, no build tools, not as root ---------------------------------------------------------
 FROM python:3.12-slim-bookworm
