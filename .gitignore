@@ -20,6 +20,7 @@ claims.txt
 issue.md
 data/sources_state.new.json
 .cache/
+apps/assistant/eval/results/
 
 # Secrets: API keys live in .env files, never in git (copy .env.example to .env)
 .env

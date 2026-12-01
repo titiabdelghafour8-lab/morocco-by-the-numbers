@@ -71,10 +71,12 @@ Free-tier limits apply per model and per minute and day, and models are sometime
 
 ### When Gemini is busy
 
-1. **Time limit.** A request gives up after 30 s and is retried once.
+1. **Time limit.** A request gives up after 30 s. With one model it is retried once; with several, the next model is
+   the retry. A whole question gives up after 45 s, however many models it tries.
 2. **Model fallback.** With several models in `GEMINI_MODEL`, a busy model rests for 60 s and the question
    restarts from the beginning on the next one (a question never switches model half-way: Gemini's thought
-   signatures belong to one model). `Answer.model` says which model answered.
+   signatures belong to one model). The web server shares this between visitors: a model one visitor found busy is
+   skipped for the next. `Answer.model` says which model answered.
 3. **Saved demo answers.** When every model is busy, a saved answer to the same question is replayed:
    its tools run again on today's data and every number in the saved text is checked against the fresh results.
    If one no longer holds, the saved answer is not used. The answer says it was saved, and when.
@@ -112,16 +114,40 @@ which searches data.gov.ma live. Every result has `data`, `sources` (title, publ
 - **Numbers.** Every number in the answer must appear in a tool result of the same turn (or in the question),
   allowing for rounding as written: 4.21 supports "4.2" and "4"; 67,111 supports "67 111" and "67,000". Arabic-Indic
   digits and French or English separators are read. If a number has no support, the model gets one retry with the
-  failing numbers named; then the sentence is removed and the answer says so.
+  failing numbers named; then the sentence is removed and the answer says so. Units and bands ("sur 12 mois",
+  "15-24 ans", "pour 100 000 habitants") are not figures and need no source. Quantities in words ("deux tiers",
+  "doubled", نصف) are treated like unsupported numbers: the model is told to write digits.
 - **Sources.** The sources shown are those of the tools that ran, so an answer with figures always cites them.
-- **Personal data.** Questions about named individuals (which MP, founders, contact details) are refused before the
-  model runs, in the user's language. The tools hold no names.
-- **Predictions.** Questions about the future are refused politely; the assistant offers the past trend instead.
+- **Personal data, twice.** Before the model runs: questions about individuals are refused in the user's language
+  (which MP, list the MPs, founders, contact details, "c'est qui", Darija شكون/chkoun, "tell me about" + a name).
+  Questions about a role ("quel ministère est chargé de la santé ?") are allowed. After the model answers: a title
+  followed by a name (M., député, ministre, founder, السيد, النائب...) removes that sentence, with a notice. The tools
+  hold no names, so a name could only come from the model's own knowledge.
+- **Predictions.** Questions about the future (sera, va/vont + verb, will, going to, سوف, غادي, سـ + verb) are refused
+  politely; the assistant offers the past trend instead.
+- **Old data.** The model is told today's date. Every tool result says how recent its data is (`as_of`); when that is
+  more than a year ago, the result carries a caveat ("Latest data published: 2024-08…", in French and Arabic too).
 - **Language.** The answer must be in the language of the question (Arabic script, Darija included, gets Arabic).
+  Darija written in Latin letters is read as French for now.
 
-Known limits: numbers written as words ("two-thirds", "ثلث") are not checked; small integers (1 to 12) are often
-supported by months or quarters in the tool data; caveats from `data/quality.json` and tool labels are in English for now; the app's own caveats are in French
-and Arabic (`i18n.py`, machine-drafted: to be reviewed by a native speaker).
+Known limits: small integers (1 to 12) are often supported by months or quarters in the tool data; names written
+without a title are not caught in the answer (the tools never return names); caveats from `data/quality.json` and tool
+labels are in English for now; the app's own caveats are in French and Arabic (`i18n.py`, machine-drafted: to be
+reviewed by a native speaker).
+
+## Evaluation
+
+`eval/cases.jsonl` holds 30 questions (15 French, 15 Arabic): the plan's examples, refusals and the tricky phrasings
+found in the audit. Each case says what a good answer must do (refuse and why, which tools, which publisher, one of the
+expected numbers, an old-data caveat); expected numbers are read from today's data, so the set follows the weekly
+sync.
+
+```bash
+uv run assistant eval                   # all 30, 20 s apart (uses the API: about 60 to 90 requests)
+uv run assistant eval --only ar-        # the Arabic half, or a list of ids
+```
+
+Each answer scores pass, fail or busy (every model busy: counted apart). Details go to `eval/results/` (not in git).
 
 ## Tests
 

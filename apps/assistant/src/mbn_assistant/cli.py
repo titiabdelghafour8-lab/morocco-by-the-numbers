@@ -25,7 +25,7 @@ from collections.abc import MutableMapping, Sequence
 from dataclasses import asdict, replace
 from pathlib import Path
 
-from mbn_assistant.agent import Agent, Answer
+from mbn_assistant.agent import Agent, Answer, ModelPool
 from mbn_assistant.cache import AnswerCache
 from mbn_assistant.config import Settings, load_dotenv
 from mbn_assistant.providers.base import ChatModel
@@ -42,7 +42,8 @@ def make_models(s: Settings) -> list[ChatModel]:
         from mbn_assistant.providers.gemini import GeminiModel
 
         s.require_gemini(need_model=True)
-        return [GeminiModel(model=m, api_key=s.gemini_api_key) for m in s.gemini_models]
+        attempts = 1 if len(s.gemini_models) > 1 else 2  # with fallback, the next model is the retry
+        return [GeminiModel(model=m, api_key=s.gemini_api_key, attempts=attempts) for m in s.gemini_models]
     raise SystemExit(f"unknown ASSISTANT_PROVIDER {s.provider!r}: use gemini or offline")
 
 
@@ -58,6 +59,31 @@ def _print_answer(a: Answer, as_json: bool) -> None:
 def _questions(path: Path) -> list[str]:
     lines = path.read_text(encoding="utf-8").splitlines()
     return [q.strip() for q in lines if q.strip() and not q.lstrip().startswith("#")]
+
+
+def run_evaluation(s: Settings, cases_path: Path | None, only: str, pause_s: float) -> int:
+    """Ask the evaluation questions with fresh conversations (no saved answers), print and save the scores."""
+    from mbn_assistant.evaluate import CASES, load_cases, run_eval, summary
+
+    cases = load_cases(cases_path or CASES)
+    if only:
+        wanted = [w.strip() for w in only.split(",") if w.strip()]
+        cases = [c for c in cases if any(c.id == w or c.id.startswith(w) for w in wanted)]
+    toolbox = Toolbox()
+    pool = ModelPool(make_models(s))
+
+    def show(r: dict[str, object]) -> None:
+        checks = r["checks"]
+        failed = [k for k, ok in checks.items() if not ok] if isinstance(checks, dict) else []
+        print(f"{r['status']:<5} {r['id']:<18} {r['model']!s:<24} {', '.join(failed)}", flush=True)
+
+    results = run_eval(lambda: Agent(pool, toolbox), cases, toolbox, pause_s=pause_s, on_result=show)
+    out = (cases_path or CASES).parent / "results" / f"{dt.date.today().isoformat()}.jsonl"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in results), encoding="utf-8", newline="\n")
+    print(summary(results))
+    print(f"details: {out}")
+    return 0
 
 
 def build_cache(s: Settings, questions: Path, pause_s: float) -> int:
@@ -91,7 +117,8 @@ def serve(s: Settings, host: str, port: int) -> int:
     models = make_models(s)
     cache = AnswerCache(s.cache_path)
     toolbox = Toolbox()
-    app = create_app(lambda: Agent(models, toolbox, cache=cache))
+    pool = ModelPool(models)  # one for every visitor: a model found busy is skipped for everyone
+    app = create_app(lambda: Agent(pool, toolbox, cache=cache))
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     print(f"Assistant: http://{host}:{port}  ({s})")
     uvicorn.run(app, host=host, port=port, log_level="warning")
@@ -120,6 +147,10 @@ def main(argv: Sequence[str] | None = None, env: MutableMapping[str, str] | None
     tool = sub.add_parser("tool", help="run one data tool")
     tool.add_argument("name")
     tool.add_argument("args", nargs="?", default="{}", help="JSON object of arguments")
+    ev = sub.add_parser("eval", help="run the evaluation set (uses the API) and score every answer")
+    ev.add_argument("--cases", type=Path, default=None, help="cases file (default: eval/cases.jsonl)")
+    ev.add_argument("--only", default="", help="comma-separated case ids, or a prefix such as ar-")
+    ev.add_argument("--pause", type=float, default=20.0, help="seconds between questions (free-tier limits)")
     cache = sub.add_parser("cache", help="saved demo answers")
     cache.add_argument("action", choices=["build", "list"])
     cache.add_argument("--questions", type=Path, default=DEMO_QUESTIONS, help="one question per line")
@@ -142,6 +173,8 @@ def main(argv: Sequence[str] | None = None, env: MutableMapping[str, str] | None
         for m in list_models(api_key=s.gemini_api_key):
             print(f"{m.name}\t{m.display_name}\t{m.input_token_limit or ''}")
         return 0
+    if a.cmd == "eval":
+        return run_evaluation(s, a.cases, a.only, a.pause)
     if a.cmd == "cache":
         if a.action == "build":
             return build_cache(s, a.questions, a.pause)

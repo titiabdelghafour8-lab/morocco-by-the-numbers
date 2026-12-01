@@ -9,6 +9,8 @@ Translations are machine-drafted (Modern Standard Arabic, standard French) and n
 
 from __future__ import annotations
 
+import re
+
 from mbn_assistant import tools as t
 
 CAVEATS: dict[str, dict[str, str]] = {
@@ -52,9 +54,19 @@ CAVEATS: dict[str, dict[str, str]] = {
 }
 
 
+STALE = {
+    "fr": "Dernières données publiées : {as_of}, il y a plus d'un an ; rien de plus récent n'est disponible dans ce jeu de "
+    "données.",
+    "ar": "آخر بيانات منشورة: {as_of}، أي منذ أكثر من سنة؛ لا تتوفر أرقام أحدث في مجموعة البيانات هذه.",
+}
+STALE_PATTERN = re.compile(re.escape(t.STALE).replace(re.escape("{as_of}"), "(?P<as_of>[^,]+)"))
+
+
 def localise_caveat(text: str, lang: str) -> tuple[str, str]:
     """The caveat in ``lang`` if this app wrote it, else the original English; returns (text, its language)."""
     if lang == "en":
         return text, "en"
+    if (m := STALE_PATTERN.fullmatch(text)) and lang in STALE:
+        return STALE[lang].format(as_of=m["as_of"]), lang
     tr = CAVEATS.get(text, {}).get(lang)
     return (tr, lang) if tr else (text, "en")

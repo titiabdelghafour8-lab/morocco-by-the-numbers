@@ -10,8 +10,11 @@ titles, publishers and links, never maintainers or contact details.
 
 from __future__ import annotations
 
+import calendar
 import csv
+import datetime as dt
 import json
+import re
 import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -140,6 +143,31 @@ SERIES: dict[str, Series] = {
 }
 
 
+STALE = "Latest data published: {as_of}, more than a year ago; nothing newer is available in this dataset."
+"""Added by the toolbox when a result's ``as_of`` is more than a year old (translated in i18n.py)."""
+
+
+def period_end(as_of: str) -> dt.date | None:
+    """Last day of a period written as YYYY, YYYY-MM or YYYY-Qn."""
+    if m := re.fullmatch(r"(\d{4})-(\d{2})", as_of):
+        y, mo = int(m[1]), int(m[2])
+        return dt.date(y, mo, calendar.monthrange(y, mo)[1])
+    if m := re.fullmatch(r"(\d{4})-Q([1-4])", as_of):
+        y, q = int(m[1]), int(m[2])
+        return dt.date(y, 3 * q, calendar.monthrange(y, 3 * q)[1])
+    if m := re.fullmatch(r"(\d{4})", as_of):
+        return dt.date(int(m[1]), 12, 31)
+    return None
+
+
+def stale_caveat(as_of: str, today: dt.date) -> str | None:
+    """A caveat when the latest data ends more than a year before today, so old figures are not read as current."""
+    end = period_end(as_of)
+    if end is None or (today - end).days <= 365:
+        return None
+    return STALE.format(as_of=as_of)
+
+
 def period_label(x: float, frequency: str) -> str | int:
     """2018.083 -> '2018-02' (monthly), 2006.25 -> '2006-Q2' (quarterly), years stay integers."""
     year = int(x + 1e-6)
@@ -160,6 +188,7 @@ def _portal_fetch(url: str) -> dict[str, Any]:
 class Toolbox:
     data_dir: Path = DATA_DIR
     fetch: Fetch = _portal_fetch
+    today: Callable[[], dt.date] = dt.date.today
     _json: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False)
 
     # data files, read once
@@ -210,7 +239,10 @@ class Toolbox:
             return ToolResult(e.data, error=str(e))
         except (TypeError, ValueError, KeyError) as e:
             return ToolResult({}, error=f"{name} failed: {e}")
-        caveats = r.caveats + tuple(c for c in self._quality_caveats(r.sources) if c not in r.caveats)
+        as_of = r.data.get("as_of")
+        stale = stale_caveat(str(as_of), self.today()) if as_of else None
+        caveats = ((stale,) if stale else ()) + r.caveats
+        caveats += tuple(c for c in self._quality_caveats(r.sources) if c not in caveats)
         return ToolResult(r.data, r.sources, caveats, r.error)
 
     def _tools(self) -> dict[str, tuple[str, dict[str, Any], Callable[..., ToolResult]]]:
@@ -304,6 +336,7 @@ class Toolbox:
             "points": picked,
             "latest": rows[-1],
             "first_period": rows[0][0],
+            "as_of": str(rows[-1][0]),
         }
         return ToolResult(data, self._src(s.source), (s.caveat,) if s.caveat else ())
 
@@ -335,7 +368,7 @@ class Toolbox:
         src = self._src("cpi", file="prices")
         cities = sorted({r["city"] for r in self._prices_rows} - {"National"})
         if not city:
-            return ToolResult({"national": national, "cities": cities}, src, (CPI_NOTE,))
+            return ToolResult({"national": national, "cities": cities, "as_of": national["month"]}, src, (CPI_NOTE,))
         if fold(city) in ("national", "maroc", "morocco", "المغرب"):
             city = "National"
         match = [c for c in [*cities, "National"] if fold(c) == fold(city)] or [c for c in cities if fold(city) in fold(c)]
@@ -347,7 +380,7 @@ class Toolbox:
             rows = [r for r in rows if r["code"] == product or (not q.isdigit() and q in fold(r["product"]))]
         else:
             rows = [r for r in rows if len(r["code"]) == 2]
-        data = {"month": national["month"], "city": match[0], "rows": rows[:25], "national": national}
+        data = {"month": national["month"], "as_of": national["month"], "city": match[0], "rows": rows[:25], "national": national}
         return ToolResult(data, src, (CPI_NOTE,))
 
     def drought(self) -> ToolResult:
@@ -370,7 +403,7 @@ class Toolbox:
             "flow_after",
             "share_ratio_pct",
         ]
-        data = {k: w["summary"][k] for k in keep} | {"station": w["station"]}
+        data = {k: w["summary"][k] for k in keep} | {"station": w["station"], "as_of": w["summary"]["spi12_latest_month"]}
         data["notes"] = {
             "spi": "SPI below -1 is a dry year; between -1 and 1 near normal. Hydrological years run September to August.",
             "flow": "flow_before: mean river flow 1971-1999 (m3/s); flow_after: since 2000.",
@@ -433,7 +466,7 @@ class Toolbox:
             }
             for t in topics
         ]
-        data = {"questions_total": p["summary"]["questions"], "years": years, "topics": out}
+        data = {"questions_total": p["summary"]["questions"], "years": years, "as_of": years[-1], "topics": out}
         caveats = (PARLIAMENT_MODEL, PARLIAMENT_SHARES)
         return ToolResult(data, self._src("parliament", "oral", file="parliament"), caveats)
 
