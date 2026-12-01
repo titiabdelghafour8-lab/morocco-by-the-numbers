@@ -104,6 +104,8 @@ class Answer:
     """Numbers taken out because no tool result supports them."""
     notice: str = ""
     refused: str | None = None
+    detail: str = ""
+    """Why the provider was busy (rate limit, server error, time limit), for logs: never shown as the answer."""
     """Why the assistant did not answer: personal_data, prediction, busy or too_many_steps."""
 
     def render(self) -> str:
@@ -153,8 +155,8 @@ class Agent:
                 turn += [Message.user(feedback(bad, wrong_language, lang))]
                 text = self._loop(system, turn, results)
                 known = g.known_numbers([r.payload for r in results] + [{"question": question}])
-        except ProviderBusy:
-            return self._refuse("busy", lang)
+        except ProviderBusy as e:
+            return self._refuse("busy", lang, detail=str(e))
         except TooManySteps:
             return self._refuse("too_many_steps", lang)
 
@@ -190,8 +192,8 @@ class Agent:
         self.history += [Message.user(question), Message.model(answer)]
         self.history = self.history[-2 * self.history_turns :]
 
-    def _refuse(self, reason: str, lang: str) -> Answer:
-        return Answer(text=TEXTS[reason][lang], lang=lang, refused=reason)
+    def _refuse(self, reason: str, lang: str, detail: str = "") -> Answer:
+        return Answer(text=TEXTS[reason][lang], lang=lang, refused=reason, detail=detail)
 
 
 def _unique_sources(payloads: list[dict[str, Any]]) -> list[Source]:

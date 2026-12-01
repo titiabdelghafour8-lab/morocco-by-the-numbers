@@ -4,7 +4,7 @@ The app runs its own tool loop, so this adapter only converts messages both ways
 - a model turn that came from Gemini is sent back as Gemini returned it (``Message.raw``), because Gemini 3
   models need their thought signatures back with each function call;
 - tool results go back as ``function_response`` parts with the call's id;
-- rate limits (429) and server errors (5xx) become ``ProviderBusy`` after a few retries with backoff.
+- rate limits (429), server errors (5xx) and requests over the time limit become ``ProviderBusy`` after a retry.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+import httpx
 from google import genai
 from google.genai import errors, types
 
@@ -32,10 +33,14 @@ class GeminiModel:
         model: str,
         api_key: str | None = None,
         client: Any = None,
-        attempts: int = 3,
+        attempts: int = 2,
         sleep: Callable[[float], None] | None = None,
+        timeout_s: float = 30.0,
     ) -> None:
-        self.client = client if client is not None else genai.Client(api_key=api_key)
+        """``timeout_s`` per request: under high demand Gemini can hold a request for minutes, so give up and say busy."""
+        if client is None:
+            client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=int(timeout_s * 1000)))
+        self.client = client
         self.model = model
         self.attempts = attempts
         self.sleep = sleep
@@ -57,10 +62,12 @@ class GeminiModel:
                 return r
             except errors.ClientError as e:
                 if e.code == 429:
-                    raise ProviderBusy(f"rate limited ({e.code})") from e
+                    raise ProviderBusy(f"rate limited ({e.code} {e.status}): {(e.message or '')[:200]}") from e
                 raise
             except errors.ServerError as e:
-                raise ProviderBusy(f"server error ({e.code})") from e
+                raise ProviderBusy(f"server error ({e.code} {e.status})") from e
+            except httpx.TimeoutException as e:
+                raise ProviderBusy("no answer within the time limit") from e
 
         if self.sleep is None:
             response = with_retries(call, attempts=self.attempts)
