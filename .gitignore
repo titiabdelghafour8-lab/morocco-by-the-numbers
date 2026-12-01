@@ -18,3 +18,4 @@ summary.md
 claims.txt
 issue.md
 data/sources_state.new.json
+.cache/

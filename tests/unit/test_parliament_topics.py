@@ -80,3 +80,15 @@ def test_coherence_and_diversity() -> None:
     assert good > bad
     assert pt.diversity([["a", "b"], ["c", "d"]]) == 1.0
     assert pt.diversity([["a", "b"], ["a", "b"]]) == 0.5
+
+
+def test_encoders_are_ranked_on_all_three_scores() -> None:
+    rows = [
+        {"encoder": "A", "coherence_npmi": -0.05, "diversity": 0.80, "area_accuracy": 0.60},
+        {"encoder": "B", "coherence_npmi": -0.10, "diversity": 0.95, "area_accuracy": 0.70},
+        {"encoder": "C", "coherence_npmi": -0.20, "diversity": 0.70, "area_accuracy": 0.50},
+    ]
+    ranked = pt.rank_encoders(rows)
+    assert [r["encoder"] for r in ranked] == ["B", "A", "C"]
+    assert ranked[0]["mean_rank"] == 1.33
+    assert "_ranks" not in ranked[0] and rows[0].get("mean_rank") is None  # input left untouched

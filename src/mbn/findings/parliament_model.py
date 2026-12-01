@@ -79,7 +79,9 @@ def tfidf_embed(docs: list[str], dims: int = 128, seed: int = SEED) -> np.ndarra
     return out
 
 
-def fit_topics(docs: list[str], emb: np.ndarray, seed: int = SEED, n_topics: int = N_TOPICS) -> tuple[Any, list[int]]:
+def fit_topics(
+    docs: list[str], emb: np.ndarray, seed: int = SEED, n_topics: int = N_TOPICS, min_cluster: int = MIN_CLUSTER
+) -> tuple[Any, list[int]]:
     from bertopic import BERTopic
     from hdbscan import HDBSCAN
     from sklearn.feature_extraction.text import CountVectorizer
@@ -92,7 +94,7 @@ def fit_topics(docs: list[str], emb: np.ndarray, seed: int = SEED, n_topics: int
         umap_model=UMAP(  # type: ignore[no-untyped-call,unused-ignore]
             n_neighbors=15, n_components=5, min_dist=0.0, metric="cosine", random_state=seed, n_jobs=1
         ),
-        hdbscan_model=HDBSCAN(min_cluster_size=MIN_CLUSTER, min_samples=10, prediction_data=True),
+        hdbscan_model=HDBSCAN(min_cluster_size=min_cluster, min_samples=10, prediction_data=True),
         vectorizer_model=vec,
         language="multilingual",  # the default, "english", strips every non-ASCII character
         top_n_words=10,
@@ -149,12 +151,72 @@ def ministry_check(df: pd.DataFrame, test_from: int = 2022) -> dict[str, Any]:
     }
 
 
-def run(st: DatasetStore, out_dir: Path = OUT_DIR, cache: Path | None = None) -> dict[str, Any]:
+ENCODERS = {
+    "CAMeL-BERT MSA": ENCODER,
+    "AraBERT v0.2": "aubmindlab/bert-base-arabertv02",
+    "Multilingual MiniLM": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+}
+"""Encoders compared in the benchmark (the plan's three: an Arabic BERT, AraBERT, a multilingual sentence model)."""
+
+
+def prepare(st: DatasetStore) -> pd.DataFrame:
+    """Unique questions with a usable subject: year, normalised subject (``doc``)."""
     q = build.parliament_questions(st)
     q = q[q["subject"].str.strip().astype(bool)].reset_index(drop=True)
     q["year"] = parliament.frame_dates(q).dt.year
     q["doc"] = [arabic.normalise(s) for s in q["subject"]]
-    q = q[q["doc"].map(lambda s: len(arabic.tokens(s)) > 0)].reset_index(drop=True)
+    out: pd.DataFrame = q[q["doc"].map(lambda s: len(arabic.tokens(s)) > 0)].reset_index(drop=True)
+    return out
+
+
+def embedding_area_accuracy(emb: np.ndarray, df: pd.DataFrame, test_from: int = 2022, seed: int = SEED) -> float:
+    """How well the vectors alone predict the policy area, trained on earlier years, tested on later ones."""
+    from sklearn.linear_model import LogisticRegression
+
+    area = pd.Series([(an.parliament_themes({m: 1})[0] or [[None]])[0][0] for m in df["ministry"]], index=df.index)
+    ok = area.notna().to_numpy()
+    train = ok & (df["year"] < test_from).to_numpy()
+    test = ok & (df["year"] >= test_from).to_numpy()
+    clf = LogisticRegression(max_iter=1000, random_state=seed).fit(emb[train], area[train])
+    return float((clf.predict(emb[test]) == area[test].to_numpy()).mean())
+
+
+def benchmark(st: DatasetStore, cache_dir: Path, out_dir: Path = OUT_DIR) -> dict[str, Any]:
+    """Fit the same topic model on each encoder's vectors and score the results (writes encoder_benchmark.json)."""
+    q = prepare(st)
+    docs = q["doc"].tolist()
+    token_docs = [arabic.tokens(d) for d in docs]
+    rows = []
+    for name, model in ENCODERS.items():
+        slug = "".join(c if c.isalnum() else "-" for c in name.lower()).strip("-")
+        emb = embed(docs, model=model, cache=cache_dir / f"emb_{slug}.npy")
+        # Same settings for every encoder; if one finds too few clusters for N_TOPICS topics, halve the
+        # minimum cluster size (up to twice) so all encoders are compared at the same number of topics.
+        min_cluster = MIN_CLUSTER
+        for _ in range(3):
+            fitted, _ = fit_topics(docs, emb, min_cluster=min_cluster)
+            words = [[w for w, _ in v][:10] for k, v in fitted.get_topics().items() if int(k) != -1]
+            if len(words) >= N_TOPICS:
+                break
+            min_cluster //= 2
+        rows.append(
+            {
+                "encoder": name,
+                "model": model,
+                "topics": len(words),
+                "min_cluster_size": min_cluster,
+                "coherence_npmi": round(pt.npmi_coherence(words, token_docs), 3),
+                "diversity": round(pt.diversity(words), 3),
+                "area_accuracy": round(embedding_area_accuracy(emb, q), 3),
+            }
+        )
+    result = {"documents": len(docs), "seed": SEED, "rows": pt.rank_encoders(rows), "in_use": "CAMeL-BERT MSA"}
+    data_export.write_json(out_dir / "encoder_benchmark.json", result)
+    return result
+
+
+def run(st: DatasetStore, out_dir: Path = OUT_DIR, cache: Path | None = None) -> dict[str, Any]:
+    q = prepare(st)
     docs = q["doc"].tolist()
     names = member_names(st)
 
