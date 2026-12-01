@@ -138,7 +138,7 @@ class AnswerCache:
             "note": "Saved demo answers, replayed and re-checked only when every model is busy.",
             "answers": [asdict(e) for e in self.entries],
         }
-        self.path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        self.path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 def replay(entry: CachedAnswer, toolbox: Toolbox) -> Answer | None:
