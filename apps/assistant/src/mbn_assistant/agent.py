@@ -10,6 +10,8 @@
 
 from __future__ import annotations
 
+import datetime as dt
+import threading
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -26,13 +28,15 @@ if TYPE_CHECKING:
 
 LANG_NAMES = {"ar": "Arabic (Modern Standard Arabic, Western digits)", "fr": "French", "en": "English"}
 
-SYSTEM = """You are a citizen assistant for Moroccan open government data (data.gov.ma).
+SYSTEM = """You are a citizen assistant for Moroccan open government data (data.gov.ma). Today is {today}.
 Rules, all enforced by code after you answer:
 1. Every number you write must come from a tool result of this conversation turn. Call tools first. Never estimate,
-   never compute new figures (no sums, differences or ratios that a tool did not return). You may round.
+   never compute new figures (no sums, differences or ratios that a tool did not return). You may round. Write every
+   quantity in digits, never in words (no "two-thirds", "doubled", "half").
 2. Name the publisher in your text (for example HCP, Bank Al-Maghrib). The list of sources with links is added below
    your answer automatically: do not write URLs.
-3. Mention a caveat from the tool results when it changes how the figure should be read.
+3. Say which period the figures cover (the tool's as_of). When a tool says its latest data is more than a year
+   old, say so plainly. Mention any other caveat that changes how the figure should be read.
 4. Never give names or personal details of individuals (MPs, founders, officials). Topics, counts and totals only.
 5. If no tool covers the question, use search_portal and say plainly that you have not analysed those datasets.
 6. Describe what the data shows. No predictions, no opinions, no causes the data does not show.
@@ -74,6 +78,11 @@ TEXTS: dict[str, dict[str, str]] = {
         "ar": "حُذفت بعض الأرقام من هذا الجواب لأن أي مصدر لا يؤكدها.",
         "en": "Some figures were removed from this answer: no source confirms them.",
     },
+    "removed_person": {
+        "fr": "Une partie de la réponse a été retirée : elle nommait une personne.",
+        "ar": "حُذف جزء من الجواب لأنه يذكر اسم شخص.",
+        "en": "Part of the answer was removed: it named a person.",
+    },
     "sources": {"fr": "Sources", "ar": "المصادر", "en": "Sources"},
     "caveats": {"fr": "À savoir", "ar": "ملاحظات", "en": "Good to know"},
     "cached": {
@@ -89,7 +98,13 @@ TEXTS: dict[str, dict[str, str]] = {
 }
 
 
-def feedback(bad: Sequence[g.Number], wrong_language: bool, lang: str) -> str:
+def feedback(
+    bad: Sequence[g.Number],
+    wrong_language: bool,
+    lang: str,
+    names: Sequence[str] = (),
+    words: Sequence[str] = (),
+) -> str:
     parts = []
     if bad:
         nums = ", ".join(n.text for n in bad)
@@ -97,6 +112,10 @@ def feedback(bad: Sequence[g.Number], wrong_language: bool, lang: str) -> str:
             f"Check failed: these numbers are not in any tool result: {nums}. Use only numbers returned by tools "
             "(call a tool if you need one), or leave the figure out."
         )
+    if names:
+        parts.append(f"Check failed: the answer named a person ({', '.join(names)}). Never name individuals.")
+    if words:
+        parts.append(f"Check failed: quantities in words ({', '.join(words)}). Write quantities in digits from the tools.")
     if wrong_language:
         parts.append(f"Check failed: the answer must be in {LANG_NAMES[lang]}.")
     return " ".join(parts) + " Write the answer again."
@@ -111,7 +130,9 @@ class Answer:
     tool_calls: list[str] = field(default_factory=list)
     tool_payloads: list[dict[str, Any]] = field(default_factory=list)
     removed: list[str] = field(default_factory=list)
-    """Numbers taken out because no tool result supports them."""
+    """Numbers (and quantities in words) taken out because no tool result supports them."""
+    removed_names: list[str] = field(default_factory=list)
+    """Named people taken out of the answer."""
     notice: str = ""
     refused: str | None = None
     """Why the assistant did not answer: personal_data, prediction, busy or too_many_steps."""
@@ -144,38 +165,71 @@ class TooManySteps(Exception):
     pass
 
 
+class DeadlineReached(Exception):
+    pass
+
+
+class ModelPool:
+    """The models, in order of preference, and which are resting after a busy answer: shared by every visitor."""
+
+    def __init__(
+        self, models: ChatModel | Sequence[ChatModel], cooldown_s: float = 60.0, clock: Callable[[], float] = time.monotonic
+    ) -> None:
+        self.models: list[ChatModel] = list(models) if isinstance(models, Sequence) else [models]
+        self.cooldown_s = cooldown_s
+        self.clock = clock
+        self._resting_until = [0.0] * len(self.models)
+        self._lock = threading.Lock()
+
+    def order(self) -> list[int]:
+        """Models in order of preference, those resting after a busy answer last."""
+        with self._lock:
+            now = self.clock()
+            idx = range(len(self.models))
+            return [i for i in idx if self._resting_until[i] <= now] + [i for i in idx if self._resting_until[i] > now]
+
+    def rest(self, i: int) -> None:
+        with self._lock:
+            self._resting_until[i] = self.clock() + self.cooldown_s
+
+
 class Agent:
     """Answers with the first model that is not busy; replays a saved answer when every model is busy.
 
-    A busy model rests for ``cooldown_s`` seconds (it goes last in the order). A question that hits a busy model
-    restarts from the beginning on the next one: Gemini's thought signatures do not carry over between models.
+    A busy model rests for ``cooldown_s`` seconds (it goes last in the order); pass one ``ModelPool`` to every
+    visitor's agent so they share that knowledge. A question that hits a busy model restarts from the beginning on
+    the next one: Gemini's thought signatures do not carry over between models. A question gives up after
+    ``deadline_s`` seconds in all, whatever the number of models.
     """
 
     def __init__(
         self,
-        models: ChatModel | Sequence[ChatModel],
+        models: ChatModel | Sequence[ChatModel] | ModelPool,
         toolbox: Toolbox | None = None,
         max_steps: int = 5,
         history_turns: int = 3,
         cache: AnswerCache | None = None,
         cooldown_s: float = 60.0,
         clock: Callable[[], float] = time.monotonic,
+        deadline_s: float = 45.0,
+        today: Callable[[], dt.date] = dt.date.today,
     ) -> None:
-        self.models: list[ChatModel] = list(models) if isinstance(models, Sequence) else [models]
+        self.pool = models if isinstance(models, ModelPool) else ModelPool(models, cooldown_s, clock)
         self.toolbox = toolbox or Toolbox()
         self.max_steps = max_steps
         self.history_turns = history_turns
         self.history: list[Message] = []
         self.cache = cache
-        self.cooldown_s = cooldown_s
-        self.clock = clock
-        self._resting_until = [0.0] * len(self.models)
+        self.deadline_s = deadline_s
+        self.today = today
+        self._started = 0.0
 
-    def _order(self) -> list[int]:
-        """Models in order of preference, those resting after a busy answer last."""
-        now = self.clock()
-        idx = range(len(self.models))
-        return [i for i in idx if self._resting_until[i] <= now] + [i for i in idx if self._resting_until[i] > now]
+    @property
+    def models(self) -> list[ChatModel]:
+        return self.pool.models
+
+    def _over_deadline(self) -> bool:
+        return self.pool.clock() - self._started > self.deadline_s
 
     def ask(self, question: str) -> Answer:
         lang = g.detect_language(question)
@@ -185,14 +239,21 @@ class Agent:
             return self._refuse("prediction", lang)
 
         reasons = []
-        for i in self._order():
+        self._started = self.pool.clock()
+        for i in self.pool.order():
             model = self.models[i]
+            if self._over_deadline():
+                reasons.append(f"question deadline ({self.deadline_s:.0f} s)")
+                break
             try:
                 answer = self._answer(model, question, lang)
             except ProviderBusy as e:
-                self._resting_until[i] = self.clock() + self.cooldown_s
+                self.pool.rest(i)
                 reasons.append(f"{model_name(model)}: {e}")
                 continue
+            except DeadlineReached:
+                reasons.append(f"question deadline ({self.deadline_s:.0f} s)")
+                break
             answer.model = model_name(model)
             if answer.refused is None:
                 self._remember(question, answer.text)
@@ -206,29 +267,35 @@ class Agent:
 
     def _answer(self, model: ChatModel, question: str, lang: str) -> Answer:
         """One attempt with one model: tool loop, checks, one retry with feedback, then strip what still fails."""
-        system = SYSTEM.format(language=LANG_NAMES[lang], lang=lang)
+        system = SYSTEM.format(language=LANG_NAMES[lang], lang=lang, today=self.today().isoformat())
         turn = [Message.user(question)]
         results: list[ToolResultMessage] = []
         try:
             text = self._loop(model, system, turn, results)
             known = g.known_numbers([r.payload for r in results] + [{"question": question}])
             bad = g.unsupported(text, known)
+            names = g.person_mentions(text)
+            words = g.number_words(text)
             wrong_language = not g.same_language(text, lang)
-            if bad or wrong_language:
-                turn += [Message.user(feedback(bad, wrong_language, lang))]
+            if bad or names or words or wrong_language:
+                turn += [Message.user(feedback(bad, wrong_language, lang, names, words))]
                 text = self._loop(model, system, turn, results)
                 known = g.known_numbers([r.payload for r in results] + [{"question": question}])
         except TooManySteps:
             return self._refuse("too_many_steps", lang)
 
         text, removed = g.strip_unsupported(text, known)
+        text, removed_names = g.strip_sentences(text, g.person_mentions)
+        text, removed_words = g.strip_sentences(text, g.number_words)
         if not text:
             text = TEXTS["nothing_left"][lang]
-        return answer_from(text, lang, results, removed=[n.text for n in removed])
+        return answer_from(text, lang, results, removed=[n.text for n in removed] + removed_words, removed_names=removed_names)
 
     def _loop(self, model: ChatModel, system: str, turn: list[Message], results: list[ToolResultMessage]) -> str:
         specs = self.toolbox.specs()
         for _ in range(self.max_steps):
+            if self._over_deadline():
+                raise DeadlineReached
             reply = model.generate(system, self.history + turn, specs)
             turn.append(reply)
             if not reply.tool_calls:
@@ -250,9 +317,16 @@ def model_name(model: ChatModel) -> str:
     return str(getattr(model, "name", type(model).__name__))
 
 
-def answer_from(text: str, lang: str, results: list[ToolResultMessage], removed: list[str] | None = None) -> Answer:
-    """An answer with the sources, caveats and calls of the tool results behind it."""
+def answer_from(
+    text: str,
+    lang: str,
+    results: list[ToolResultMessage],
+    removed: list[str] | None = None,
+    removed_names: list[str] | None = None,
+) -> Answer:
+    """An answer with the sources, caveats and calls of the tool results behind it, and a notice for what was removed."""
     payloads = [r.payload for r in results]
+    notices = ([TEXTS["removed"][lang]] if removed else []) + ([TEXTS["removed_person"][lang]] if removed_names else [])
     return Answer(
         text=text,
         lang=lang,
@@ -261,7 +335,8 @@ def answer_from(text: str, lang: str, results: list[ToolResultMessage], removed:
         tool_calls=[r.call.name for r in results],
         tool_payloads=payloads,
         removed=removed or [],
-        notice=TEXTS["removed"][lang] if removed else "",
+        removed_names=removed_names or [],
+        notice=" ".join(notices),
         calls=[{"name": r.call.name, "args": r.call.args} for r in results],
     )
 

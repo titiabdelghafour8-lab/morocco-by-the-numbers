@@ -123,7 +123,7 @@ class AnswerCache:
 
     def add(self, question: str, answer: Answer, today: str) -> bool:
         """Save a clean answer (not refused, nothing removed, built from tools); replace any older one."""
-        if answer.refused or answer.removed or answer.cached or not answer.calls:
+        if answer.refused or answer.removed or answer.removed_names or answer.cached or not answer.calls:
             return False
         q = normalise_question(question)
         self.entries = [e for e in self.entries if normalise_question(e.question) != q]
@@ -150,7 +150,7 @@ def replay(entry: CachedAnswer, toolbox: Toolbox) -> Answer | None:
     if any("error" in r.payload for r in results):
         return None
     known = g.known_numbers([r.payload for r in results] + [{"question": entry.question}])
-    if g.unsupported(entry.text, known):
+    if g.unsupported(entry.text, known) or g.person_mentions(entry.text) or g.number_words(entry.text):
         return None
     answer = answer_from(entry.text, entry.lang, results)
     answer.cached = entry.saved
