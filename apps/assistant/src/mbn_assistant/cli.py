@@ -1,5 +1,6 @@
 """The ``assistant`` command: chat, ask one question, list models, run a tool, manage saved demo answers.
 
+    assistant web [--port 8000]       the chat page in a browser, http://127.0.0.1:8000
     assistant chat                    interactive chat (Arabic, French or English)
     assistant ask "question" [--json] one answer, with sources
     assistant models                  the Gemini models your key can use (set them in GEMINI_MODEL)
@@ -21,7 +22,7 @@ import os
 import sys
 import time
 from collections.abc import MutableMapping, Sequence
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from mbn_assistant.agent import Agent, Answer
@@ -79,6 +80,24 @@ def build_cache(s: Settings, questions: Path, pause_s: float) -> int:
     return 0
 
 
+def serve(s: Settings, host: str, port: int) -> int:
+    """Run the web app; every browser session gets its own Agent over the same models and saved answers."""
+    import logging
+
+    import uvicorn
+
+    from mbn_assistant.web import create_app
+
+    models = make_models(s)
+    cache = AnswerCache(s.cache_path)
+    toolbox = Toolbox()
+    app = create_app(lambda: Agent(models, toolbox, cache=cache))
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    print(f"Assistant: http://{host}:{port}  ({s})")
+    uvicorn.run(app, host=host, port=port, log_level="warning")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None, env: MutableMapping[str, str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -88,6 +107,10 @@ def main(argv: Sequence[str] | None = None, env: MutableMapping[str, str] | None
         env = os.environ
     p = argparse.ArgumentParser(prog="assistant", description="Answers questions from data.gov.ma, citing every source.")
     sub = p.add_subparsers(dest="cmd", required=True)
+    web = sub.add_parser("web", help="serve the chat page (local only by default)")
+    web.add_argument("--host", default="127.0.0.1", help="127.0.0.1 keeps it on this computer")
+    web.add_argument("--port", type=int, default=8000)
+    web.add_argument("--offline", action="store_true", help="no API: keyword routing (for checks and demos)")
     sub.add_parser("chat", help="interactive chat")
     ask = sub.add_parser("ask", help="answer one question")
     ask.add_argument("question")
@@ -125,6 +148,9 @@ def main(argv: Sequence[str] | None = None, env: MutableMapping[str, str] | None
         for e in AnswerCache(s.cache_path).entries:
             print(f"{e.saved}  {e.lang}  {e.model:<24} {e.question}")
         return 0
+
+    if a.cmd == "web":
+        return serve(replace(s, provider="offline") if a.offline else s, a.host, a.port)
 
     agent = Agent(make_models(s), cache=AnswerCache(s.cache_path))
     if a.cmd == "ask":

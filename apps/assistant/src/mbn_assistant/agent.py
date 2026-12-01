@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from datagovma.config import Source
 from mbn_assistant import guardrails as g
+from mbn_assistant.i18n import localise_caveat
 from mbn_assistant.providers.base import ChatModel, Message, ProviderBusy, ToolResultMessage
 from mbn_assistant.tools import Toolbox
 
@@ -133,7 +134,7 @@ class Answer:
             out += [f"- {s.title} ({s.org}): {s.url}" for s in self.sources]
         if self.caveats:
             out += ["", TEXTS["caveats"][self.lang] + ":"]
-            out += [f"- {c}" for c in self.caveats[:4]]
+            out += [f"- {localise_caveat(c, self.lang)[0]}" for c in self.caveats[:4]]
         if self.sources:
             out += ["", TEXTS["licence"][self.lang]]
         return "\n".join(out)

@@ -46,7 +46,7 @@ jobs:
         run: uv run mbn claims
 
       - name: Unit, property, contract, BDD and golden tests
-        run: uv run pytest --ignore=tests/e2e --cov=mbn --cov=datagovma --cov-report=term --cov-report=xml
+        run: uv run pytest --ignore=tests/e2e --ignore=apps/assistant/tests/e2e --cov=mbn --cov=datagovma --cov-report=term --cov-report=xml
 
       - name: Coverage of parsers, analyses and the datagovma library is at least 90%
         run: uv run coverage report --include="*/mbn/analyses/*,*/mbn/parsers/*,*/datagovma/*" --fail-under=90
@@ -55,4 +55,4 @@ jobs:
         run: uv run playwright install --with-deps chromium
 
       - name: Pages in a browser (desktop and phone, light and dark)
-        run: uv run pytest tests/e2e
+        run: uv run pytest tests/e2e apps/assistant/tests/e2e
