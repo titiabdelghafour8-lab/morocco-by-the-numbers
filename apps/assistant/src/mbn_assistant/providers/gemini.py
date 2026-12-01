@@ -4,7 +4,8 @@ The app runs its own tool loop, so this adapter only converts messages both ways
 - a model turn that came from Gemini is sent back as Gemini returned it (``Message.raw``), because Gemini 3
   models need their thought signatures back with each function call;
 - tool results go back as ``function_response`` parts with the call's id;
-- rate limits (429), server errors (5xx) and requests over the time limit become ``ProviderBusy`` after a retry.
+- rate limits (429), server errors (5xx), requests over the time limit and network failures (no connection, DNS)
+  become ``ProviderBusy`` after a retry, so the fallback model or a saved answer takes over.
 """
 
 from __future__ import annotations
@@ -67,8 +68,10 @@ class GeminiModel:
             except errors.ServerError as e:
                 raise ProviderBusy(f"server error ({e.code} {e.status})") from e
             except Exception as e:
-                if _is_timeout(e):
+                if _is_a(e, "TimeoutException"):
                     raise ProviderBusy("no answer within the time limit") from e
+                if _is_a(e, "TransportError"):  # no network, DNS failure, connection reset
+                    raise ProviderBusy(f"network error ({type(e).__name__})") from e
                 raise
 
         if self.sleep is None:
@@ -78,9 +81,9 @@ class GeminiModel:
         return _message(response)
 
 
-def _is_timeout(e: Exception) -> bool:
-    """A client-side timeout from httpx or httpx2 (the SDK may use either): match by class name, not import."""
-    return any(c.__name__ == "TimeoutException" for c in type(e).__mro__)
+def _is_a(e: Exception, name: str) -> bool:
+    """Is ``e`` an httpx or httpx2 error of this kind? The SDK may use either library: match by class name, not import."""
+    return any(c.__name__ == name for c in type(e).__mro__)
 
 
 def _declaration(t: ToolSpec) -> types.FunctionDeclaration:
