@@ -41,6 +41,7 @@ class GeminiModel:
             client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=int(timeout_s * 1000)))
         self.client = client
         self.model = model
+        self.name = model
         self.attempts = attempts
         self.sleep = sleep
 

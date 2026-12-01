@@ -1,38 +1,47 @@
-"""The ``assistant`` command: chat, ask one question, list models, or run a tool directly.
+"""The ``assistant`` command: chat, ask one question, list models, run a tool, manage saved demo answers.
 
     assistant chat                    interactive chat (Arabic, French or English)
     assistant ask "question" [--json] one answer, with sources
-    assistant models                  the Gemini models your key can use (set one as GEMINI_MODEL)
+    assistant models                  the Gemini models your key can use (set them in GEMINI_MODEL)
     assistant tools                   the data tools
     assistant tool NAME '{"arg": 1}'  run one tool and print its JSON result
+    assistant cache build             ask the demo questions and save the clean answers (uses the API)
+    assistant cache list              the saved answers
 
-Settings come from the environment or ``.env``: GEMINI_API_KEY, GEMINI_MODEL, ASSISTANT_PROVIDER (gemini or offline).
+Settings come from the environment or ``.env``: GEMINI_API_KEY, GEMINI_MODEL (one model or a comma-separated
+list, preferred first), ASSISTANT_PROVIDER (gemini or offline), ASSISTANT_CACHE (saved answers file).
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import os
 import sys
+import time
 from collections.abc import MutableMapping, Sequence
 from dataclasses import asdict
+from pathlib import Path
 
 from mbn_assistant.agent import Agent, Answer
+from mbn_assistant.cache import AnswerCache
 from mbn_assistant.config import Settings, load_dotenv
 from mbn_assistant.providers.base import ChatModel
 from mbn_assistant.providers.fake import OfflineModel
 from mbn_assistant.tools import Toolbox
 
+DEMO_QUESTIONS = Path(__file__).resolve().parents[2] / "demo" / "questions.txt"
 
-def make_model(s: Settings) -> ChatModel:
+
+def make_models(s: Settings) -> list[ChatModel]:
     if s.provider == "offline":
-        return OfflineModel()
+        return [OfflineModel()]
     if s.provider == "gemini":
         from mbn_assistant.providers.gemini import GeminiModel
 
         s.require_gemini(need_model=True)
-        return GeminiModel(model=s.gemini_model, api_key=s.gemini_api_key)
+        return [GeminiModel(model=m, api_key=s.gemini_api_key) for m in s.gemini_models]
     raise SystemExit(f"unknown ASSISTANT_PROVIDER {s.provider!r}: use gemini or offline")
 
 
@@ -43,6 +52,31 @@ def _print_answer(a: Answer, as_json: bool) -> None:
         print(json.dumps(d, ensure_ascii=False, indent=2))
     else:
         print(a.render())
+
+
+def _questions(path: Path) -> list[str]:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [q.strip() for q in lines if q.strip() and not q.lstrip().startswith("#")]
+
+
+def build_cache(s: Settings, questions: Path, pause_s: float) -> int:
+    """Ask every demo question (spaced out for the free tier's per-minute limit) and save the clean answers."""
+    cache = AnswerCache(s.cache_path)
+    agent = Agent(make_models(s), cache=None)
+    today = dt.date.today().isoformat()
+    saved = 0
+    for i, q in enumerate(_questions(questions)):
+        if i and pause_s:
+            time.sleep(pause_s)
+        agent.history.clear()
+        a = agent.ask(q)
+        ok = cache.add(q, a, today)
+        saved += ok
+        why = "saved" if ok else f"not saved ({a.refused or ('numbers removed' if a.removed else 'no tool used')})"
+        print(f"{why:<32} {a.model:<24} {q}")
+    cache.save()
+    print(f"{saved} answers saved in {s.cache_path}")
+    return 0
 
 
 def main(argv: Sequence[str] | None = None, env: MutableMapping[str, str] | None = None) -> int:
@@ -63,6 +97,10 @@ def main(argv: Sequence[str] | None = None, env: MutableMapping[str, str] | None
     tool = sub.add_parser("tool", help="run one data tool")
     tool.add_argument("name")
     tool.add_argument("args", nargs="?", default="{}", help="JSON object of arguments")
+    cache = sub.add_parser("cache", help="saved demo answers")
+    cache.add_argument("action", choices=["build", "list"])
+    cache.add_argument("--questions", type=Path, default=DEMO_QUESTIONS, help="one question per line")
+    cache.add_argument("--pause", type=float, default=30.0, help="seconds between questions (free-tier limits)")
     a = p.parse_args(argv)
     s = Settings.from_env(env)
 
@@ -81,8 +119,14 @@ def main(argv: Sequence[str] | None = None, env: MutableMapping[str, str] | None
         for m in list_models(api_key=s.gemini_api_key):
             print(f"{m.name}\t{m.display_name}\t{m.input_token_limit or ''}")
         return 0
+    if a.cmd == "cache":
+        if a.action == "build":
+            return build_cache(s, a.questions, a.pause)
+        for e in AnswerCache(s.cache_path).entries:
+            print(f"{e.saved}  {e.lang}  {e.model:<24} {e.question}")
+        return 0
 
-    agent = Agent(make_model(s))
+    agent = Agent(make_models(s), cache=AnswerCache(s.cache_path))
     if a.cmd == "ask":
         _print_answer(agent.ask(a.question), a.json)
         return 0

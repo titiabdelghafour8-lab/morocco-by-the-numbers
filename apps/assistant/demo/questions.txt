@@ -1,0 +1,12 @@
+# Demo questions: `uv run assistant cache build` asks each one and saves the clean answers in answers.json.
+# One question per line. Answers are replayed only when every model is busy, and re-checked on today's data.
+Combien les prix alimentaires ont-ils augmenté à Fès cette année ?
+كم ارتفعت أسعار المواد الغذائية في فاس؟
+Est-ce une année de sécheresse dans le Souss ?
+هل هذه سنة جفاف في سوس؟
+Quel est le taux de chômage des jeunes ?
+ما هي نسبة البطالة عند الشباب؟
+Combien y a-t-il de centres de santé publics par habitant dans la région Souss-Massa ?
+كم عدد المراكز الصحية العمومية لكل ساكن في جهة سوس ماسة؟
+Sur quoi les députés posent-ils des questions à propos de l'eau ?
+ما هي المواضيع التي يسأل عنها النواب حول الماء؟

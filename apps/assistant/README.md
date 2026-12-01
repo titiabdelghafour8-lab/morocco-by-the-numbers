@@ -18,7 +18,7 @@ From the repository root, with [uv](https://docs.astral.sh/uv/):
 ```bash
 uv sync
 cp .env.example .env                    # then put your key in .env (never in git, never in a chat)
-uv run assistant models                 # the models your key can use; set one as GEMINI_MODEL in .env
+uv run assistant models                 # the models your key can use; set them as GEMINI_MODEL in .env
 uv run assistant chat                   # interactive
 uv run assistant ask "Est-ce une année de sécheresse dans le Souss ?"
 uv run assistant ask "كم ارتفعت أسعار المواد الغذائية في فاس؟" --json
@@ -39,13 +39,34 @@ uv run assistant tool prices '{"city": "Fès", "product": "01"}'
 | Variable | Meaning |
 |---|---|
 | `GEMINI_API_KEY` | A free Google AI Studio key (https://aistudio.google.com/apikey). |
-| `GEMINI_MODEL` | Model id from `assistant models`, for example a current Flash model. Not hard-coded: models change. |
+| `GEMINI_MODEL` | Model ids from `assistant models`, comma-separated, preferred first (for example `gemini-3.8-flash,gemini-3.5-flash-lite`). Not hard-coded: models change. |
+| `ASSISTANT_CACHE` | Saved demo answers file (default `apps/assistant/demo/answers.json`). |
 | `ASSISTANT_PROVIDER` | `gemini` (default) or `offline`. |
 
 **Free tier and privacy.** On Google's free tier, prompts and answers may be used to improve Google's products.
 The assistant only handles public data and refuses personal data, but do not type personal information into it.
-Free-tier rate limits apply: the Gemini adapter retries with backoff (2 s, 4 s) and then answers "busy, try
-again in a minute".
+Free-tier limits apply per model and per minute and day, and models are sometimes overloaded (503) or slow.
+
+### When Gemini is busy
+
+1. **Time limit.** A request gives up after 30 s and is retried once.
+2. **Model fallback.** With several models in `GEMINI_MODEL`, a busy model rests for 60 s and the question
+   restarts from the beginning on the next one (a question never switches model half-way: Gemini's thought
+   signatures belong to one model). `Answer.model` says which model answered.
+3. **Saved demo answers.** When every model is busy, a saved answer to the same question is replayed:
+   its tools run again on today's data and every number in the saved text is checked against the fresh results.
+   If one no longer holds, the saved answer is not used. The answer says it was saved, and when.
+4. Otherwise: "busy, try again in a minute", with the reason (quota, overload, time limit) in `--json` only.
+
+Questions match a saved one when their meaningful words are the same (case, accents, punctuation, plurals,
+word order and small words aside), so "prices in Fès" never gets the answer for Rabat.
+
+```bash
+uv run assistant cache build            # asks demo/questions.txt (30 s apart) and saves the clean answers
+uv run assistant cache list
+```
+
+Only clean answers are saved: not refused, nothing removed, built from tool results. Rebuild before a demo.
 
 ## Tools
 

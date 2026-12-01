@@ -10,7 +10,8 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from mbn_assistant import guardrails as g
 from mbn_assistant.agent import Agent, Answer
-from mbn_assistant.providers.base import Message, ToolCall
+from mbn_assistant.cache import AnswerCache, CachedAnswer
+from mbn_assistant.providers.base import Message, ProviderBusy, ToolCall
 from mbn_assistant.providers.fake import ScriptedModel
 from mbn_assistant.tools import Toolbox
 
@@ -87,10 +88,36 @@ def model_no_tool(text: str) -> ScriptedModel:
     return ScriptedModel([Message.model(text=text), Message.model(text=text)])
 
 
+@given("every model is busy", target_fixture="model")
+def model_busy() -> ScriptedModel:
+    def busy(_: list[Message]) -> Message:
+        raise ProviderBusy("429")
+
+    return ScriptedModel([busy])
+
+
+@given(parsers.parse('a saved answer to "{question}"'), target_fixture="cache")
+def saved_answer(question: str) -> AnswerCache:
+    text = "En 2024, 4 024 personnes sont mortes sur les routes, selon la NARSA."
+    entry = CachedAnswer(question, "fr", text, [{"name": "get_finding", "args": {"id": "roads"}}], "2026-12-01", "gemini")
+    return AnswerCache(entries=[entry])
+
+
+@pytest.fixture
+def cache() -> AnswerCache | None:
+    return None
+
+
 @when(parsers.parse('a citizen asks "{question}"'), target_fixture="answer")
-def ask(model: ScriptedModel, question: str) -> Answer:
-    agent = Agent(model, Toolbox(fetch=lambda url: PHARMACIES))
+def ask(model: ScriptedModel, question: str, cache: AnswerCache | None) -> Answer:
+    agent = Agent(model, Toolbox(fetch=lambda url: PHARMACIES), cache=cache)
     return agent.ask(question)
+
+
+@then("the answer says it is a saved answer")
+def says_saved(answer: Answer) -> None:
+    assert answer.cached == "2026-12-01"
+    assert "2026-12-01" in answer.notice and answer.notice in answer.render()
 
 
 @then("every number in the answer comes from a tool result")

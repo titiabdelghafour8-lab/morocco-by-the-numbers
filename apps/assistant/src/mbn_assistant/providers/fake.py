@@ -15,7 +15,8 @@ Step = Message | Callable[[list[Message]], Message]
 class ScriptedModel:
     """Plays back a list of replies; a reply can be a function of the messages it receives."""
 
-    def __init__(self, steps: list[Step]) -> None:
+    def __init__(self, steps: list[Step], name: str = "scripted") -> None:
+        self.name = name
         self.steps = list(steps)
         self.calls: list[list[Message]] = []
         self.systems: list[str] = []
@@ -50,6 +51,8 @@ CITY_AR = {
 
 class OfflineModel:
     """Routes a question to one tool by keyword and reads back the main figures. For demos without a key."""
+
+    name = "offline"
 
     def generate(self, system: str, messages: Sequence[Message], tools: Sequence[ToolSpec]) -> Message:
         last = messages[-1]

@@ -33,3 +33,10 @@ Feature: A citizen assistant that only says what the open data says
     When a citizen asks "Quel est le taux de chômage des jeunes ?"
     Then the answer does not contain "41"
     And the answer says some numbers were removed
+
+  Scenario: When every model is busy, a saved answer is replayed and re-checked
+    Given every model is busy
+    And a saved answer to "Combien de morts sur les routes en 2024 ?"
+    When a citizen asks "combien de morts sur les routes en 2024"
+    Then every number in the answer comes from a tool result
+    And the answer says it is a saved answer

@@ -4,6 +4,7 @@ datasets/
 !data/**/*.json
 !tests/golden/*.json
 !tests/fixtures/**
+!apps/assistant/demo/*.json
 __pycache__/
 .venv/
 venv/

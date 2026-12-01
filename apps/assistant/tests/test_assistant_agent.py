@@ -81,7 +81,7 @@ def test_a_busy_provider_gives_a_try_again_message() -> None:
     a, _ = agent(busy)
     ans = a.ask("Quel est le taux de chômage des jeunes ?")
     assert ans.refused == "busy" and "réessayer" in ans.text
-    assert ans.detail == "429" and "429" not in ans.render()
+    assert ans.detail == "scripted: 429" and "429" not in ans.render()
 
 
 def test_history_is_kept_between_questions() -> None:

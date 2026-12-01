@@ -10,14 +10,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from datagovma.config import Source
 from mbn_assistant import guardrails as g
 from mbn_assistant.providers.base import ChatModel, Message, ProviderBusy, ToolResultMessage
 from mbn_assistant.tools import Toolbox
+
+if TYPE_CHECKING:
+    from mbn_assistant.cache import AnswerCache
 
 LANG_NAMES = {"ar": "Arabic (Modern Standard Arabic, Western digits)", "fr": "French", "en": "English"}
 
@@ -71,6 +75,11 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "sources": {"fr": "Sources", "ar": "المصادر", "en": "Sources"},
     "caveats": {"fr": "À savoir", "ar": "ملاحظات", "en": "Good to know"},
+    "cached": {
+        "fr": "Le service est très demandé : voici une réponse enregistrée le {date}, revérifiée sur les données actuelles.",
+        "ar": "الخدمة مشغولة: هذا جواب محفوظ بتاريخ {date}، تم التحقق منه من جديد على البيانات الحالية.",
+        "en": "The service is busy: this is an answer saved on {date}, re-checked against the current data.",
+    },
     "licence": {
         "fr": "Données : data.gov.ma, licence ODbL. Traitement : Morocco by the Numbers.",
         "ar": "البيانات: data.gov.ma، رخصة ODbL. المعالجة: Morocco by the Numbers.",
@@ -104,9 +113,15 @@ class Answer:
     """Numbers taken out because no tool result supports them."""
     notice: str = ""
     refused: str | None = None
+    """Why the assistant did not answer: personal_data, prediction, busy or too_many_steps."""
     detail: str = ""
     """Why the provider was busy (rate limit, server error, time limit), for logs: never shown as the answer."""
-    """Why the assistant did not answer: personal_data, prediction, busy or too_many_steps."""
+    calls: list[dict[str, Any]] = field(default_factory=list)
+    """The tool calls behind the answer (name and arguments), so a saved answer can be replayed and re-checked."""
+    model: str = ""
+    """Which model answered (with fallback, not always the first one)."""
+    cached: str = ""
+    """Date the answer was saved, when it is a saved answer replayed because every model was busy."""
 
     def render(self) -> str:
         """Plain-text answer with the notice, sources, caveats and licence (the CLI's output)."""
@@ -129,12 +144,37 @@ class TooManySteps(Exception):
 
 
 class Agent:
-    def __init__(self, model: ChatModel, toolbox: Toolbox | None = None, max_steps: int = 5, history_turns: int = 3) -> None:
-        self.model = model
+    """Answers with the first model that is not busy; replays a saved answer when every model is busy.
+
+    A busy model rests for ``cooldown_s`` seconds (it goes last in the order). A question that hits a busy model
+    restarts from the beginning on the next one: Gemini's thought signatures do not carry over between models.
+    """
+
+    def __init__(
+        self,
+        models: ChatModel | Sequence[ChatModel],
+        toolbox: Toolbox | None = None,
+        max_steps: int = 5,
+        history_turns: int = 3,
+        cache: AnswerCache | None = None,
+        cooldown_s: float = 60.0,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.models: list[ChatModel] = list(models) if isinstance(models, Sequence) else [models]
         self.toolbox = toolbox or Toolbox()
         self.max_steps = max_steps
         self.history_turns = history_turns
         self.history: list[Message] = []
+        self.cache = cache
+        self.cooldown_s = cooldown_s
+        self.clock = clock
+        self._resting_until = [0.0] * len(self.models)
+
+    def _order(self) -> list[int]:
+        """Models in order of preference, those resting after a busy answer last."""
+        now = self.clock()
+        idx = range(len(self.models))
+        return [i for i in idx if self._resting_until[i] <= now] + [i for i in idx if self._resting_until[i] > now]
 
     def ask(self, question: str) -> Answer:
         lang = g.detect_language(question)
@@ -143,43 +183,52 @@ class Agent:
         if g.asks_for_prediction(question):
             return self._refuse("prediction", lang)
 
+        reasons = []
+        for i in self._order():
+            model = self.models[i]
+            try:
+                answer = self._answer(model, question, lang)
+            except ProviderBusy as e:
+                self._resting_until[i] = self.clock() + self.cooldown_s
+                reasons.append(f"{model_name(model)}: {e}")
+                continue
+            answer.model = model_name(model)
+            if answer.refused is None:
+                self._remember(question, answer.text)
+            return answer
+
+        from mbn_assistant.cache import replay
+
+        saved = self.cache.find(question) if self.cache else None
+        replayed = replay(saved, self.toolbox) if saved else None
+        return replayed or self._refuse("busy", lang, detail=" | ".join(reasons))
+
+    def _answer(self, model: ChatModel, question: str, lang: str) -> Answer:
+        """One attempt with one model: tool loop, checks, one retry with feedback, then strip what still fails."""
         system = SYSTEM.format(language=LANG_NAMES[lang], lang=lang)
         turn = [Message.user(question)]
         results: list[ToolResultMessage] = []
         try:
-            text = self._loop(system, turn, results)
+            text = self._loop(model, system, turn, results)
             known = g.known_numbers([r.payload for r in results] + [{"question": question}])
             bad = g.unsupported(text, known)
             wrong_language = not g.same_language(text, lang)
             if bad or wrong_language:
                 turn += [Message.user(feedback(bad, wrong_language, lang))]
-                text = self._loop(system, turn, results)
+                text = self._loop(model, system, turn, results)
                 known = g.known_numbers([r.payload for r in results] + [{"question": question}])
-        except ProviderBusy as e:
-            return self._refuse("busy", lang, detail=str(e))
         except TooManySteps:
             return self._refuse("too_many_steps", lang)
 
         text, removed = g.strip_unsupported(text, known)
         if not text:
             text = TEXTS["nothing_left"][lang]
-        self._remember(question, text)
-        payloads = [r.payload for r in results]
-        return Answer(
-            text=text,
-            lang=lang,
-            sources=_unique_sources(payloads),
-            caveats=list(dict.fromkeys(c for p in payloads for c in p["caveats"])),
-            tool_calls=[r.call.name for r in results],
-            tool_payloads=payloads,
-            removed=[n.text for n in removed],
-            notice=TEXTS["removed"][lang] if removed else "",
-        )
+        return answer_from(text, lang, results, removed=[n.text for n in removed])
 
-    def _loop(self, system: str, turn: list[Message], results: list[ToolResultMessage]) -> str:
+    def _loop(self, model: ChatModel, system: str, turn: list[Message], results: list[ToolResultMessage]) -> str:
         specs = self.toolbox.specs()
         for _ in range(self.max_steps):
-            reply = self.model.generate(system, self.history + turn, specs)
+            reply = model.generate(system, self.history + turn, specs)
             turn.append(reply)
             if not reply.tool_calls:
                 return reply.text
@@ -194,6 +243,26 @@ class Agent:
 
     def _refuse(self, reason: str, lang: str, detail: str = "") -> Answer:
         return Answer(text=TEXTS[reason][lang], lang=lang, refused=reason, detail=detail)
+
+
+def model_name(model: ChatModel) -> str:
+    return str(getattr(model, "name", type(model).__name__))
+
+
+def answer_from(text: str, lang: str, results: list[ToolResultMessage], removed: list[str] | None = None) -> Answer:
+    """An answer with the sources, caveats and calls of the tool results behind it."""
+    payloads = [r.payload for r in results]
+    return Answer(
+        text=text,
+        lang=lang,
+        sources=_unique_sources(payloads),
+        caveats=list(dict.fromkeys(c for p in payloads for c in p["caveats"])),
+        tool_calls=[r.call.name for r in results],
+        tool_payloads=payloads,
+        removed=removed or [],
+        notice=TEXTS["removed"][lang] if removed else "",
+        calls=[{"name": r.call.name, "args": r.call.args} for r in results],
+    )
 
 
 def _unique_sources(payloads: list[dict[str, Any]]) -> list[Source]:
