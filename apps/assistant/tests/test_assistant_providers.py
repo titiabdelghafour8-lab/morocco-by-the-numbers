@@ -130,12 +130,12 @@ def test_cli_ask_arabic_offline(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_no_api_key_is_committed() -> None:
-    """Fail if a tracked file holds something shaped like a Google or Anthropic API key."""
+    """Fail if a tracked file holds something shaped like a Google (AIza... or AQ....) or Anthropic API key."""
     import re
 
     root = Path(__file__).resolve().parents[3]
     files = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.split("\n")
-    pattern = re.compile(r"AIza[0-9A-Za-z_\-]{35}|sk-ant-[A-Za-z0-9_\-]{20,}")
+    pattern = re.compile(r"AIza[0-9A-Za-z_\-]{35}|\bAQ\.[0-9A-Za-z_\-]{30,}|sk-ant-[A-Za-z0-9_\-]{20,}")
     hits = []
     for name in filter(None, files):
         p = root / name
