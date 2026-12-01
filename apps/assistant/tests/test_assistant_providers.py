@@ -78,6 +78,16 @@ def test_gemini_rate_limit_becomes_provider_busy() -> None:
         GeminiModel(client=_client(fake), model="m", attempts=1).generate("s", [Message.user("x")], [])
 
 
+@pytest.mark.parametrize(
+    "error",
+    [httpx2.ConnectError("[Errno -5] No address associated with hostname"), httpx2.ReadError("connection reset")],
+)
+def test_a_network_failure_becomes_provider_busy_so_fallbacks_apply(error: Exception) -> None:
+    fake = FakeModels([error])
+    with pytest.raises(ProviderBusy, match="network"):
+        GeminiModel(client=_client(fake), model="m", attempts=1).generate("s", [Message.user("x")], [])
+
+
 def test_a_request_over_the_time_limit_becomes_provider_busy() -> None:
     fake = FakeModels([httpx2.ReadTimeout("slow")])
     with pytest.raises(ProviderBusy, match="time limit"):
