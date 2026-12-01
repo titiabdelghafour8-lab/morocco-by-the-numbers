@@ -5,6 +5,7 @@ from __future__ import annotations
 import fnmatch
 import json
 import time
+import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterable, Iterator
 from typing import Any
@@ -39,6 +40,13 @@ def search(fields: str | None = None, rows: int = 200, fetch: Fetch = get_json) 
         start += rows
         if start >= res["count"]:
             return
+
+
+def find(query: str, rows: int = 5, fetch: Fetch = get_json) -> list[dict[str, Any]]:
+    """Datasets matching a free-text query (CKAN ``package_search?q=``), best match first."""
+    url = f"{CKAN_API}/package_search?" + urllib.parse.urlencode({"q": query, "rows": rows})
+    results: list[dict[str, Any]] = fetch(url)["result"]["results"]
+    return results
 
 
 def matches(name: str, patterns: Iterable[str]) -> bool:

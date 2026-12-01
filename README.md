@@ -44,6 +44,7 @@ The site is static: one HTML file per page, shared `site/assets/site.css` and `s
 | `site/templates/` | Page text and layout, one template per page. The data goes in at `/*DATA*/`. |
 | `site/assets/` | `site.css` (colours, light/dark theme, layout) and `charts.js` (chart library), shared by every page. |
 | `packages/datagovma/` | **A standalone library** for data.gov.ma: portal client, downloader, file store, and parsers for HCP and river basin agency files. Documented in its own [README](packages/datagovma/README.md) so others can reuse it. |
+| `apps/assistant/` | **A citizen assistant** that answers questions from the data in Arabic, French or English, citing every source and checking every number. See its [README](apps/assistant/README.md). |
 | `src/mbn/sources/` | Census population (the portal client now lives in `datagovma`). |
 | `src/mbn/parsers/` | Parsers for the other publishers' layouts (parliament, ACAPS, ANRT, NARSA, ...). |
 | `src/mbn/model/` | Shared vocabulary: claims, source links and pandera data contracts. |
