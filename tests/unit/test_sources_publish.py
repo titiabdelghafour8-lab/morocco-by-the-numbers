@@ -6,13 +6,14 @@ from typing import Any
 
 import pytest
 
+from datagovma import ckan
+from datagovma import download as files
+from datagovma.store import DatasetStore
 from mbn import cli
 from mbn.findings import registry
 from mbn.findings.pages import PAGES
 from mbn.model.claims import Claim
 from mbn.publish import claims, compare, data_export, site
-from mbn.sources import ckan, files
-from mbn.sources.store import DatasetStore
 
 
 # --- CKAN ------------------------------------------------------------------------------------------

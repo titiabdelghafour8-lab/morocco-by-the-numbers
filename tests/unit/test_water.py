@@ -145,7 +145,7 @@ def test_dry_years_by_decade() -> None:
 
 # --- parsing and rendering --------------------------------------------------------------------
 def test_station_daily_joins_yearly_files_and_skips_templates(fixtures, tmp_path) -> None:  # type: ignore[no-untyped-def]
-    from mbn.parsers import abh
+    from datagovma.parsers import abh
 
     blank = tmp_path / "precip.xlsx"
     pd.DataFrame([["Jour", "Mois", "Valeur"]]).to_excel(blank, header=False, index=False)

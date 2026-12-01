@@ -10,13 +10,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from datagovma.store import DatasetStore
 from mbn.config import DATA_DIR
 from mbn.findings import build as findings_build
-from mbn.findings import parliament_page, prices_page, water_page
+from mbn.findings import parliament_page, prices_page, quality_page, water_page
 from mbn.findings.registry import all_claims, watch_patterns
 from mbn.model.claims import Claim
 from mbn.publish import site
-from mbn.sources.store import DatasetStore
 
 
 @dataclass(frozen=True)
@@ -82,7 +82,18 @@ PARLIAMENT_PAGE = Page(
     datasets=parliament_page.DATASETS,
 )
 
-PAGES: tuple[Page, ...] = (FINDINGS_PAGE, WATER_PAGE, PRICES_PAGE, PARLIAMENT_PAGE)
+QUALITY_PAGE = Page(
+    name="quality",
+    label="Data quality",
+    html="quality.html",
+    data_file=quality_page.DATA_FILE,
+    build=quality_page.build,
+    render=lambda data: quality_page.render(data, nav=nav("quality.html")),
+    claims=lambda: list(quality_page.CLAIMS),
+    datasets=quality_page.DATASETS,
+)
+
+PAGES: tuple[Page, ...] = (FINDINGS_PAGE, WATER_PAGE, PRICES_PAGE, PARLIAMENT_PAGE, QUALITY_PAGE)
 
 
 def page(name: str) -> Page:

@@ -102,6 +102,11 @@ def _vh(d: Data) -> dict[str, dict[int, float]]:
     return {k: dict(v) for k, v in d["vehicles"].items()}
 
 
+def _jan2020(d: Data) -> float:
+    """Fund assets in January 2020 (the series itself starts earlier)."""
+    return float(dict(d["funds"])[2020.0])
+
+
 def _deficit_run_start(d: Data) -> int:
     pm = _pm(d)
     b, c = pm["benefits"], pm["contributions"]
@@ -221,8 +226,8 @@ FINDINGS: tuple[Finding, ...] = (
         ("stat-hebdo-opcvm-*",),
         ("funds",),
         (
-            Claim("Fund assets growth since Jan 2020 (%)", lambda d: (d["funds"][-1][1] / d["funds"][0][1] - 1) * 100, 78, 0.6),
-            Claim("Fund assets Jan 2020 (bn)", lambda d: d["funds"][0][1], 469, 0.5),
+            Claim("Fund assets growth since Jan 2020 (%)", lambda d: (d["funds"][-1][1] / _jan2020(d) - 1) * 100, 78, 0.6),
+            Claim("Fund assets Jan 2020 (bn)", _jan2020, 469, 0.5),
             Claim("Fund assets latest (bn)", lambda d: d["funds"][-1][1], 836, 0.5),
         ),
     ),

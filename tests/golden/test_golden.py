@@ -14,10 +14,10 @@ from typing import Any
 
 import pytest
 
+from datagovma.store import DatasetStore
 from mbn.findings import build
 from mbn.findings.pages import PAGES
 from mbn.publish import data_export, site
-from mbn.sources.store import DatasetStore
 from tests.conftest import DATASETS, GOLDEN, ROOT
 
 

@@ -33,8 +33,8 @@ jobs:
 
       - name: Lint and format
         run: |
-          uv run ruff check src tests
-          uv run ruff format --check src tests
+          uv run ruff check src tests packages
+          uv run ruff format --check src tests packages
 
       - name: Types
         run: uv run mypy
@@ -46,10 +46,10 @@ jobs:
         run: uv run mbn claims
 
       - name: Unit, property, contract, BDD and golden tests
-        run: uv run pytest --ignore=tests/e2e --cov=mbn --cov-report=term --cov-report=xml
+        run: uv run pytest --ignore=tests/e2e --cov=mbn --cov=datagovma --cov-report=term --cov-report=xml
 
-      - name: Coverage of parsers and analyses is at least 90%
-        run: uv run coverage report --include="*/mbn/analyses/*,*/mbn/parsers/*" --fail-under=90
+      - name: Coverage of parsers, analyses and the datagovma library is at least 90%
+        run: uv run coverage report --include="*/mbn/analyses/*,*/mbn/parsers/*,*/datagovma/*" --fail-under=90
 
       - name: Install the browser
         run: uv run playwright install --with-deps chromium

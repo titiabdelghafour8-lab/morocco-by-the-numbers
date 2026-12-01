@@ -12,13 +12,13 @@ from typing import Any, cast
 
 import pandas as pd
 
+from datagovma.store import DatasetStore
 from mbn.analyses import parliament_topics as pt
 from mbn.config import DATA_DIR
 from mbn.findings import build as findings_build
 from mbn.model.claims import Claim
 from mbn.parsers import parliament
 from mbn.publish import data_export, site
-from mbn.sources.store import DatasetStore
 
 PARL_DIR = DATA_DIR / "parliament"
 MODEL_FILE = PARL_DIR / "topic_model.json"

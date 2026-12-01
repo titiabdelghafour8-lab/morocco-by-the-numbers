@@ -1,0 +1,238 @@
+{
+ "datasets": [
+  {
+   "title": "Liste des questions écrites de la session d'Avril pour les années de 2017 à 2023",
+   "org": "Parlement",
+   "url": "https://data.gov.ma/data/fr/dataset/liste-des-questions-ecrites-de-la-session-d-avril",
+   "checks": [
+    {
+     "name": "Duplicates",
+     "value": "2,939 of 70,053 rows (4.2%)",
+     "status": "fixed",
+     "note": "Counted once: 67,114 distinct questions."
+    },
+    {
+     "name": "Header row",
+     "value": "missing in 1 file",
+     "status": "fixed",
+     "note": "Read by column position."
+    },
+    {
+     "name": "Column layout",
+     "value": "5 different layouts across 60 files",
+     "status": "fixed",
+     "note": "Columns are found by name, not position."
+    }
+   ]
+  },
+  {
+   "title": "Base de données des startups marocaines répertoriée chez l’ADD",
+   "org": "ADD",
+   "url": "https://data.gov.ma/data/fr/dataset/donnees-sur-les-startups",
+   "checks": [
+    {
+     "name": "Duplicates",
+     "value": "226 of 1,028 rows (22.0%)",
+     "status": "fixed",
+     "note": "Counted once: 802 distinct companies."
+    }
+   ]
+  },
+  {
+   "title": "Pluie journalière du barrage Y.B. TACHFINE  (1967-2024)",
+   "org": "Agence du Bassin Hydraulique de Souss Massa",
+   "url": "https://data.gov.ma/data/fr/dataset/pluie-journaliere-du-barrage-y-b-tachfine-1967-2024",
+   "checks": [
+    {
+     "name": "Completeness",
+     "value": "49 of 58 hydrological years complete",
+     "status": "warn",
+     "note": "Left out: 1967–68, 1969–70, 1974–75, 1985–86, 2002–03, 2009–10, 2010–11, 2013–14, 2024–25."
+    },
+    {
+     "name": "Empty files",
+     "value": "3 of 61 files have no data",
+     "status": "fixed",
+     "note": "Skipped when reading."
+    }
+   ],
+   "station": "Youssef Ben Tachfine dam"
+  },
+  {
+   "title": "Pluie journalière de la station ABHSMD (Ex-DRH  Agadir) (1986-2024)",
+   "org": "Agence du Bassin Hydraulique de Souss Massa",
+   "url": "https://data.gov.ma/data/fr/dataset/pluie-journaliere-de-la-station-abhsmd-ex-drh-agadir-1986-2024",
+   "checks": [
+    {
+     "name": "Completeness",
+     "value": "35 of 39 hydrological years complete",
+     "status": "warn",
+     "note": "Left out: 1986–87, 1991–92, 2019–20, 2024–25."
+    },
+    {
+     "name": "Empty files",
+     "value": "3 of 42 files have no data",
+     "status": "fixed",
+     "note": "Skipped when reading."
+    }
+   ],
+   "station": "Agadir"
+  },
+  {
+   "title": "Pluie journalière de la station TALAINT (2007-2024)",
+   "org": "Agence du Bassin Hydraulique de Souss Massa",
+   "url": "https://data.gov.ma/data/fr/dataset/pluie-journaliere-de-la-station-talaint-2007-2024",
+   "checks": [
+    {
+     "name": "Completeness",
+     "value": "6 of 18 hydrological years complete",
+     "status": "warn",
+     "note": "Left out: 2007–08, 2008–09, 2009–10, 2010–11, 2011–12, 2012–13, 2013–14, 2014–15, 2015–16, 2016–17, 2017–18, 2024–25."
+    },
+    {
+     "name": "Empty files",
+     "value": "2 of 20 files have no data",
+     "status": "fixed",
+     "note": "Skipped when reading."
+    }
+   ],
+   "station": "Talaint"
+  },
+  {
+   "title": "Pluie journalière de la station Aït Melloul (2011-2024)",
+   "org": "Agence du Bassin Hydraulique de Souss Massa",
+   "url": "https://data.gov.ma/data/fr/dataset/pluie-journaliere-de-la-station-ait-melloul-2011-2024",
+   "checks": [
+    {
+     "name": "Completeness",
+     "value": "11 of 14 hydrological years complete",
+     "status": "warn",
+     "note": "Left out: 2011–12, 2017–18, 2024–25."
+    },
+    {
+     "name": "Empty files",
+     "value": "3 of 16 files have no data",
+     "status": "fixed",
+     "note": "Skipped when reading."
+    }
+   ],
+   "station": "Aït Melloul"
+  },
+  {
+   "title": "Débit moyen journalier de la station Aït Melloul (1970-2024)",
+   "org": "Agence du Bassin Hydraulique de Souss Massa",
+   "url": "https://data.gov.ma/data/fr/dataset/debit-moyen-journalier-de-la-station-ait-melloul-1970-2024",
+   "checks": [
+    {
+     "name": "Completeness",
+     "value": "54 of 54 hydrological years complete",
+     "status": "ok",
+     "note": ""
+    }
+   ],
+   "station": "Aït Melloul (river flow)"
+  },
+  {
+   "title": "Débit moyen journalier de la station TALAINT (1993-2024)",
+   "org": "Agence du Bassin Hydraulique de Souss Massa",
+   "url": "https://data.gov.ma/data/fr/dataset/debit-moyen-journalier-de-la-station-talaint-1993-2024",
+   "checks": [
+    {
+     "name": "Completeness",
+     "value": "25 of 31 hydrological years complete",
+     "status": "warn",
+     "note": "Left out: 2010–11, 2011–12, 2012–13, 2013–14, 2014–15, 2018–19."
+    }
+   ],
+   "station": "Talaint (river flow)"
+  },
+  {
+   "title": "Indice des prix à la consommation (Mensuel) (Base 100 2017)",
+   "org": "HCP",
+   "url": "https://data.gov.ma/data/fr/dataset/data_i4166",
+   "checks": [
+    {
+     "name": "Continuity",
+     "value": "104 months, no gap",
+     "status": "ok",
+     "note": ""
+    },
+    {
+     "name": "Revisions",
+     "value": "none in 104 months of food inflation",
+     "status": "ok",
+     "note": ""
+    },
+    {
+     "name": "Basket weights",
+     "value": "not published",
+     "status": "warn",
+     "note": "Estimated from the indices: they rebuild the headline within 0.07 points."
+    },
+    {
+     "name": "Announced vs current",
+     "value": "Feb 2023 food: 20.1% announced, 20.8% now",
+     "status": "warn",
+     "note": "HCP revises past months; rates here use today's index."
+    }
+   ]
+  },
+  {
+   "title": "Créances sur l'économie",
+   "org": "Bank Al-Maghrib",
+   "url": "https://data.gov.ma/data/fr/dataset/creances-sur-l-economie-dec-2001-a-sept-2023",
+   "checks": [
+    {
+     "name": "Continuity",
+     "value": "297 months, no gap",
+     "status": "ok",
+     "note": ""
+    },
+    {
+     "name": "Column dates",
+     "value": "101 of 297 are not month-ends",
+     "status": "fixed",
+     "note": "From October 2018 the dates drift from the 1st to the 23rd; each column is still one month."
+    }
+   ]
+  },
+  {
+   "title": "Répartition des établissements de soins de santé primaire par catégorie",
+   "org": "MSPS",
+   "url": "https://data.gov.ma/data/fr/dataset/repartition-des-etablissements-de-soins-de-sante-primaire-par-categorie-2020",
+   "checks": [
+    {
+     "name": "Mixed categories",
+     "value": "162 of 3,248 rows are labs or specialist centres",
+     "status": "fixed",
+     "note": "Kept: 3,086 health centres and rural dispensaries."
+    }
+   ]
+  },
+  {
+   "title": "Statistiques hebdomadaires des Organismes de Placement Collectif en Valeurs Mobilières (OPCVM) pour l'année 2026",
+   "org": "AMMC",
+   "url": "https://data.gov.ma/data/fr/dataset/stat-hebdo-opcvm-2026",
+   "checks": [
+    {
+     "name": "Unreadable reports",
+     "value": "4 of 559 weekly files",
+     "status": "fixed",
+     "note": "Skipped: no date in the name or no total row."
+    }
+   ]
+  }
+ ],
+ "summary": {
+  "ok": 4,
+  "fixed": 11,
+  "warn": 7
+ },
+ "text": {
+  "n_datasets": "12",
+  "n_ok": "4",
+  "n_fixed": "11",
+  "n_warn": "7"
+ },
+ "updated": "2026-11-30"
+}

@@ -9,7 +9,7 @@ import urllib.request
 from collections.abc import Callable, Iterable, Iterator
 from typing import Any
 
-from mbn.config import CKAN_API, USER_AGENT
+from datagovma.config import CKAN_API, USER_AGENT
 
 Fetch = Callable[[str], dict[str, Any]]
 

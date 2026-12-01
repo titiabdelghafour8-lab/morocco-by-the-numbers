@@ -9,12 +9,13 @@ import argparse
 import sys
 from pathlib import Path
 
+from datagovma import ckan
+from datagovma import download as files
+from datagovma.store import DatasetStore
 from mbn.config import DATA_DIR, DEFAULT_DATASETS, ROOT, STATE_FILE, WATCH_FILE
 from mbn.findings.pages import PAGES, Page, all_watch_patterns
 from mbn.publish import claims as claims_mod
 from mbn.publish import compare, data_export, site
-from mbn.sources import ckan, files
-from mbn.sources.store import DatasetStore
 
 WATCH_HEADER = (
     "# data.gov.ma datasets this site uses, as patterns on the CKAN dataset name.\n"

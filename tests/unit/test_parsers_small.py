@@ -8,8 +8,9 @@ from typing import Any
 import pandas as pd
 import pytest
 
+from datagovma.parsers import hcp
 from mbn.analyses import findings as an
-from mbn.parsers import hcp, others
+from mbn.parsers import others
 
 
 def _xlsx(path: Path, rows: list[list[Any]], sheet: str = "Sheet1", header: bool = False) -> Path:
@@ -227,3 +228,18 @@ def test_build_more_and_pack_assemble_the_published_shape(golden_data: dict[str,
     out = an.pack(s, s2, s3, {"x": {}})
     assert out["services"] == [["A", 5.0, 0.0, 0.0, 100000]]
     assert list(out)[:3] == ["flow", "rain", "cereals"]
+
+
+@pytest.mark.parametrize(
+    "name,expected",
+    [
+        ("stat_opcvm_hebdo_ammc_28-08-2026.xlsx", "2026-08-28"),
+        ("stat_opcvm_hebdo_ammc_30012026.xlsx", "2026-01-30"),
+        ("stat_opcvm_hebdo-11032016.xlsx", "2016-03-11"),
+        ("stat-opcvm-hebdo-ammc-010825.xls", "2025-08-01"),
+        ("stat_opcvm_hebdo_ammc_1.xlsx", None),
+        ("stat_opcvm_hebdo_ammc_31022026.xlsx", None),
+    ],
+)
+def test_fund_dates_are_read_in_every_naming_style(name: str, expected: str | None) -> None:
+    assert others.fund_date(name) == expected

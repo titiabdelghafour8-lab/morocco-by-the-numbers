@@ -2,6 +2,12 @@ version = 1
 revision = 5
 requires-python = "==3.12.*"
 
+[manifest]
+members = [
+    "datagovma",
+    "mbn",
+]
+
 [[package]]
 name = "annotated-doc"
 version = "0.0.7"
@@ -386,6 +392,23 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/49/6b/417e5397929c0b798bc006021d0996291d7bfc141228248b86c2cee8074f/dask-2026.11.0.tar.gz", hash = "sha256:75448e361e733aff98a57e2075a2a2398329c60eb6c567a3aa35de91970f1c7e", size = 11627641, upload-time = "2026-11-23T14:49:30.446Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b4/a1/49cd0780d5a1adffc29d0062eafcc2447156a2d64d49634f201ef19e7497/dask-2026.11.0-py3-none-any.whl", hash = "sha256:3d826d9448c6834ccd1e0a9c932caa249e5a138aee254db791a0153c0a357f6d", size = 1497453, upload-time = "2026-11-23T14:49:28.679Z" },
+]
+
+[[package]]
+name = "datagovma"
+version = "0.1.0"
+source = { editable = "packages/datagovma" }
+dependencies = [
+    { name = "openpyxl" },
+    { name = "pandas" },
+    { name = "xlrd" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "openpyxl", specifier = ">=3.1" },
+    { name = "pandas", specifier = ">=2.2,<3" },
+    { name = "xlrd", specifier = ">=2.0" },
 ]
 
 [[package]]
@@ -831,6 +854,7 @@ version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "climate-indices" },
+    { name = "datagovma" },
     { name = "openpyxl" },
     { name = "pandas" },
     { name = "pandera" },
@@ -870,6 +894,7 @@ requires-dist = [
     { name = "bertopic", marker = "extra == 'topics'", specifier = "==0.17.4" },
     { name = "camel-tools", marker = "extra == 'topics'", specifier = "==1.6.0" },
     { name = "climate-indices", specifier = "==3.2.0" },
+    { name = "datagovma", editable = "packages/datagovma" },
     { name = "hdbscan", marker = "extra == 'topics'", specifier = "==0.8.44" },
     { name = "openpyxl", specifier = ">=3.1" },
     { name = "pandas", specifier = ">=2.2,<3" },

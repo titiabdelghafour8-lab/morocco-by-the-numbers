@@ -12,7 +12,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
-from mbn.sources import ckan
+from datagovma import ckan
 
 UA = {"User-Agent": "open-data-downloader/1.0"}
 

@@ -7,9 +7,9 @@ from typing import Any
 from hypothesis import given
 from hypothesis import strategies as st
 
+from datagovma import ckan
 from mbn.analyses import findings as an
 from mbn.parsers import facilities
-from mbn.sources import ckan
 
 levels = st.floats(min_value=1, max_value=1e6, allow_nan=False)
 years = st.integers(min_value=1990, max_value=2030)

@@ -12,13 +12,13 @@ from typing import Any, cast
 import numpy as np
 import pandas as pd
 
+from datagovma.parsers import hcp
+from datagovma.store import DatasetStore
 from mbn.analyses import prices
 from mbn.config import DATA_DIR
 from mbn.model import schemas
 from mbn.model.claims import Claim
-from mbn.parsers import hcp
 from mbn.publish import data_export, site
-from mbn.sources.store import DatasetStore
 
 DATA_FILE = DATA_DIR / "prices.json"
 CSV_FILE = DATA_DIR / "prices_latest.csv"
@@ -282,6 +282,12 @@ def build(st: DatasetStore, updated: str | None = None) -> dict[str, Any]:
     long = schemas.cpi_long(hcp.cpi_long(body))
     out = analyse(long)
     out["text"] = text(out)
+    if DATA_FILE.exists():  # compare with the data published last time: did HCP revise past months?
+        from mbn.analyses import quality
+
+        old = {r[0]: r[2] for r in data_export.read_json(DATA_FILE)["headline"]}
+        new = {r[0]: r[2] for r in out["headline"]}
+        out["revisions"] = quality.revisions(old, new, tol=0.05, unit="months of food inflation")
     out["src"] = {"cpi": st.source("haut-commissariat-au-plan/data_i4166").as_dict()}
     out["updated"] = updated or os.environ.get("DATA_DATE") or datetime.date.today().isoformat()
     nat = long[long["city"] == "National"]

@@ -122,7 +122,13 @@ def corruption_index(path: Any) -> list[list[Any]]:
 
 # --- Bank Al-Maghrib -----------------------------------------------------------------------------------
 def bam_credit(path: Any) -> pd.Series:
-    """Bank credit to the economy, last observation of each month: Series indexed by (year, month)."""
+    """Bank credit to the economy, one value per month: Series indexed by (year, month).
+
+    Each column of the file is one month. From October 2018 the header dates were filled by a
+    formula, so the day of the month drifts from the 1st
+    to the 23rd; only the year and month mean anything. ``schemas.monthly_series`` checks that
+    every month appears once, with no gaps.
+    """
     df = pd.read_excel(path, header=None)
     dates = pd.to_datetime(df.iloc[2, 1:], errors="coerce")
     row = df[df[0].astype(str).str.strip() == "Crédits des"].iloc[0, 1:]
@@ -134,6 +140,20 @@ def bam_credit(path: Any) -> pd.Series:
 
 # --- AMMC: weekly fund statistics ------------------------------------------------------------------------
 FUND_DATE = re.compile(r"(\d{2})[-_.](\d{2})[-_.](\d{4})")
+FUND_DATE_COMPACT = re.compile(r"(?<!\d)(\d{2})(\d{2})(\d{4}|\d{2})(?!\d)")
+
+
+def fund_date(name: str) -> str | None:
+    """ISO date from a weekly report's file name: DD-MM-YYYY, DDMMYYYY or DDMMYY."""
+    m = FUND_DATE.search(name) or FUND_DATE_COMPACT.search(name)
+    if not m:
+        return None
+    day, month, year = int(m.group(1)), int(m.group(2)), m.group(3)
+    y = int(year) if len(year) == 4 else 2000 + int(year)
+    try:
+        return pd.Timestamp(year=y, month=month, day=day).strftime("%Y-%m-%d")
+    except ValueError:
+        return None
 
 
 def fund_total(path: str) -> tuple[str, float] | None:
@@ -142,10 +162,9 @@ def fund_total(path: str) -> tuple[str, float] | None:
         x = pd.read_excel(path, header=None, sheet_name=0)
     except Exception:
         return None
-    m = FUND_DATE.search(os.path.basename(path))
-    if not m:
+    d = fund_date(os.path.basename(path))
+    if d is None:
         return None
-    d = f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
     for _, r in x.iterrows():
         cells = [str(c).strip() for c in r.values]
         if any(c.lower().startswith("total") for c in cells):

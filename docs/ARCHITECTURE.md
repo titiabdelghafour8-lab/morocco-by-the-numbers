@@ -86,11 +86,11 @@ flowchart TB
     portal["<b>data.gov.ma</b><br/>[External]"]
     cli["<b>cli.py</b><br/>mbn check · watchlist · download · build<br/>render · claims · verify · charts"]
 
-    subgraph sources["sources (I/O)"]
-        ckan["<b>ckan.py</b><br/>search, retries, change detection"]
-        files["<b>files.py</b><br/>download with resume, long paths"]
-        store["<b>store.py</b><br/>find files and dataset metadata"]
-        pop["<b>population.py</b><br/>HCP 2024 census (versioned constant)"]
+    subgraph sources["datagovma library (packages/datagovma) + mbn.sources"]
+        ckan["<b>datagovma.ckan</b><br/>search, retries, change detection"]
+        files["<b>datagovma.download</b><br/>download with resume, long paths"]
+        store["<b>datagovma.store</b><br/>find files and dataset metadata"]
+        pop["<b>mbn.sources.population</b><br/>HCP 2024 census (versioned constant)"]
     end
     subgraph parsers["parsers (pure)"]
         prs["hcp · abh · parliament · facilities · others<br/>file -> table"]
@@ -143,13 +143,15 @@ Design rules:
 
 - **Adding a finding means adding one entry to the registry** (and a parser or analysis if the file is new). A new page is one entry in `pages.py`. The watch list (`data/datasets.txt`), the claims check, the page checks and the browser tests all read these lists; CI fails if the watch list is out of date.
 - **Schemas at the boundaries.** pandera checks parser outputs (question files, daily series, price indices): types, ranges, no duplicates.
+- **A reusable library underneath.** Everything specific to data.gov.ma rather than to this site (the CKAN client, the downloader, the file store, the HCP and river basin agency parsers) is a separate package, `datagovma`, in a uv workspace. `mbn` depends on it like any other library.
+- **Data quality is published, not just checked.** `quality_page.py` reruns the checks on every build (duplicates, completeness, empty files, month continuity, revisions since the last build) and publishes them as the "Data quality" page.
 - **Heavy models run offline.** The parliament topic model (PyTorch, CAMeL-BERT, BERTopic) is an optional extra run with `mbn topics`. It commits its outputs (topic per question, topic keywords and samples), and the page builds from those plus a reviewed labels file whose fingerprint must match the model. The weekly sync and CI never download a model.
 - **Pages that refresh themselves** (Prices) write their numbers from the data; their claims guard history, method integrity and rules (for example, a forecast is shown only if it beats the naive benchmark), so a normal month publishes without review.
 - **Nothing changes a published number silently.** The golden tests rebuild the data file and the page and compare them with snapshots taken before the refactor, and CI fails if a committed page is stale.
 
 ## 3b. Components: the web pages
 
-Four pages: Findings (`index.html`), Water, Prices and Parliament. Each page is a static HTML file at the site root. Pages share `site/assets/site.css` (tokens, light/dark theme) and `site/assets/charts.js` (chart library and helpers). The findings page embeds its data; other pages load theirs from `data/` with `fetch()`.
+Five pages: Findings (`index.html`), Water, Prices, Parliament and Data quality. Each page is a static HTML file at the site root. Pages share `site/assets/site.css` (tokens, light/dark theme) and `site/assets/charts.js` (chart library and helpers). The findings page embeds its data; other pages load theirs from `data/` with `fetch()`.
 
 ```mermaid
 flowchart TB
