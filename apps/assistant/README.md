@@ -120,8 +120,9 @@ Questions refused before the model (personal data, predictions) do not count.
 
 Any host that runs a Dockerfile works. Two free options:
 
-- **Render** (simplest): New → Web Service → connect the GitHub repository → it finds the `Dockerfile`. Add the
-  environment variables below in its dashboard. Render sets `PORT` itself.
+- **Render** (simplest, configured by `render.yaml`): New → Blueprint → connect the GitHub repository → Render reads
+  `render.yaml` (free plan, Frankfurt, health check, models, rate limits) and asks only for `GEMINI_API_KEY` → Deploy
+  Blueprint. It redeploys after each merge to `main` once CI is green. Render sets `PORT` itself (10000).
 - **Hugging Face Spaces**: create a Space with the Docker SDK, push this repository to it, set `app_port: 8000` in the
   Space's README header, and add the variables below as Space secrets.
 

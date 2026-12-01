@@ -76,6 +76,17 @@ def test_limits_come_from_the_environment() -> None:
     assert (d.rate_per_min, d.rate_global_per_min) == (10, 30)
 
 
+def test_the_render_blueprint_asks_for_the_key_and_never_holds_it() -> None:
+    import yaml
+
+    blueprint = yaml.safe_load((ROOT / "render.yaml").read_text(encoding="utf-8"))
+    (service,) = blueprint["services"]
+    assert service["runtime"] == "docker" and service["healthCheckPath"] == "/healthz"
+    env = {v["key"]: v for v in service["envVars"]}
+    assert env["GEMINI_API_KEY"] == {"key": "GEMINI_API_KEY", "sync": False}
+    assert Settings.from_env({k: str(v.get("value", "x")) for k, v in env.items()}).gemini_models
+
+
 def test_the_image_never_contains_secrets_or_raw_downloads() -> None:
     ignore = (ROOT / ".dockerignore").read_text(encoding="utf-8").split()
     for pattern in [".env", ".env.*", "datasets/", ".venv/", ".git/"]:
