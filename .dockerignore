@@ -1,0 +1,35 @@
+# Only what the assistant needs goes into the image (see Dockerfile). Never secrets, never raw downloads.
+
+# secrets
+.env
+.env.*
+*.key
+
+# local tools and caches
+.git/
+.github/
+.claude/
+.venv/
+.cache/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+**/__pycache__/
+*.pyc
+
+# raw portal downloads (about 800 MB) and work files
+datasets/
+changes.md
+summary.md
+claims.txt
+issue.md
+
+# not used by the assistant at run time
+tests/
+packages/datagovma/tests/
+apps/assistant/tests/
+apps/assistant/eval/results/
+site/
+docs/
+*.html

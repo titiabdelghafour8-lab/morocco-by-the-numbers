@@ -1,0 +1,12 @@
+# Run the assistant in Docker on this computer:   docker compose up --build   then http://127.0.0.1:8000
+# Settings (GEMINI_API_KEY, GEMINI_MODEL, ...) come from .env, which stays on this computer: it is not in the image.
+services:
+  assistant:
+    build: .
+    image: mbn-assistant
+    env_file: .env
+    environment:
+      PORT: "8000"
+    ports:
+      - "127.0.0.1:8000:8000"   # this computer only; remove 127.0.0.1: to share on your network (rate limit applies)
+    restart: unless-stopped

@@ -1,0 +1,23 @@
+# Render Blueprint: the citizen assistant as one free web service, built from the Dockerfile.
+# Render: New > Blueprint > connect this repository > type GEMINI_API_KEY when asked > Deploy Blueprint.
+# See apps/assistant/README.md, "Deploy".
+services:
+  - type: web
+    name: mbn-assistant
+    runtime: docker
+    plan: free                      # 0.1 CPU, 512 MB; sleeps after 15 min without visitors, about 1 min to wake
+    region: frankfurt               # the closest Render region to Morocco
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass   # redeploy after a merge to main only once CI is green
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false                 # typed in Render's dashboard when the service is created; never in git
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash,gemini-3.5-flash-lite,gemini-3.5-flash
+      - key: ASSISTANT_PROVIDER
+        value: gemini
+      - key: ASSISTANT_RATE_PER_MIN
+        value: "10"
+      - key: ASSISTANT_RATE_GLOBAL_PER_MIN
+        value: "30"

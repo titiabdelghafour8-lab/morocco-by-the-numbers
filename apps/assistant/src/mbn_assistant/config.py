@@ -37,6 +37,10 @@ class Settings:
     gemini_api_key: str = field(default="", repr=False)
     cache_path: Path = DEFAULT_CACHE
     """Saved demo answers (ASSISTANT_CACHE), replayed only when every model is busy."""
+    rate_per_min: int = 10
+    """Questions per minute per visitor (ASSISTANT_RATE_PER_MIN)."""
+    rate_global_per_min: int = 30
+    """Questions per minute for the whole server (ASSISTANT_RATE_GLOBAL_PER_MIN): protects the shared Gemini quota."""
 
     @classmethod
     def from_env(cls, env: MutableMapping[str, str] | None = None) -> Settings:
@@ -46,6 +50,8 @@ class Settings:
             gemini_models=tuple(m.strip() for m in e.get("GEMINI_MODEL", "").split(",") if m.strip()),
             gemini_api_key=e.get("GEMINI_API_KEY", "").strip(),
             cache_path=Path(e.get("ASSISTANT_CACHE", "").strip() or DEFAULT_CACHE),
+            rate_per_min=int(e.get("ASSISTANT_RATE_PER_MIN", "").strip() or 10),
+            rate_global_per_min=int(e.get("ASSISTANT_RATE_GLOBAL_PER_MIN", "").strip() or 30),
         )
 
     def __str__(self) -> str:
