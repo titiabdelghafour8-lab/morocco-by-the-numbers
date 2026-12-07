@@ -2,21 +2,31 @@
 <html lang="fr" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Questions sur les données publiques du Maroc, avec la source de chaque chiffre. أسئلة حول البيانات العمومية للمغرب مع مصدر كل رقم.">
+<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1a19" media="(prefers-color-scheme: dark)">
 <title>Assistant · Morocco by the Numbers</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="/static/app.css">
 <script src="/static/app.js" defer></script>
 </head>
 <body>
+<a class="skip sr-focus" href="#q" data-i18n="skip">Aller à la question</a>
+
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="/" data-i18n="brand">Morocco by the Numbers</a>
+    <a class="brand" href="/">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 4.2L19.1 4.9l-1.3 4.5L22 12l-4.2 2.6 1.3 4.5-4.5-1.3L12 22l-2.6-4.2-4.5 1.3 1.3-4.5L2 12l4.2-2.6-1.3-4.5 4.5 1.3z"/></svg>
+      <span class="brand-text"><span data-i18n="brand">Morocco by the Numbers</span><span class="brand-sub" data-i18n="sub">Assistant</span></span>
+    </a>
     <div class="top-actions">
-      <button type="button" class="ghost" id="reset" data-i18n="reset" hidden>Nouvelle conversation</button>
+      <button type="button" class="ghost" id="reset" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-i18n="reset">Nouvelle conversation</span>
+      </button>
       <div class="lang" role="group" aria-label="Langue · اللغة">
         <button type="button" data-lang="fr" aria-pressed="true" lang="fr">FR</button>
         <button type="button" data-lang="ar" aria-pressed="false" lang="ar">العربية</button>
@@ -27,8 +37,14 @@
 
 <main class="wrap" id="main">
   <section class="intro" id="intro">
+    <p class="eyebrow" data-i18n="eyebrow">Données ouvertes · data.gov.ma</p>
     <h1 data-i18n="title">Posez une question sur les données publiques du Maroc</h1>
     <p class="lead" data-i18n="lead">Chaque chiffre vient d'un jeu de données de data.gov.ma, cité sous la réponse.</p>
+    <ul class="promises">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="p1">Sources citées</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="p2">Chiffres vérifiés</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="p3">Aucune donnée personnelle</span></li>
+    </ul>
     <p class="label" id="examples-label" data-i18n="examples">Exemples</p>
     <ul class="examples" id="examples" aria-labelledby="examples-label"></ul>
   </section>
@@ -37,11 +53,19 @@
 
 <form class="ask" id="ask" novalidate>
   <div class="ask-in">
-    <label for="q" class="sr" data-i18n="label">Votre question</label>
-    <textarea id="q" name="q" rows="1" dir="auto" maxlength="500" autocomplete="off"></textarea>
-    <button type="submit" id="send" data-i18n="send">Envoyer</button>
+    <div class="field">
+      <label for="q" class="sr" data-i18n="label">Votre question</label>
+      <textarea id="q" name="q" rows="1" dir="auto" maxlength="500" autocomplete="off" enterkeyhint="send"></textarea>
+      <button type="submit" id="send" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+        <span class="sr" data-i18n="send">Envoyer</span>
+      </button>
+    </div>
+    <div class="hints">
+      <p class="privacy" data-i18n="privacy">N'écrivez pas d'informations personnelles.</p>
+      <p class="count" id="count" aria-live="polite" hidden></p>
+    </div>
   </div>
-  <p class="privacy" data-i18n="privacy">N'écrivez pas d'informations personnelles.</p>
 </form>
 </body>
 </html>
