@@ -216,7 +216,7 @@
    "checks": [
     {
      "name": "Unreadable reports",
-     "value": "4 of 559 weekly files",
+     "value": "4 of 560 weekly files",
      "status": "fixed",
      "note": "Skipped: no date in the name or no total row."
     }
@@ -234,5 +234,5 @@
   "n_fixed": "11",
   "n_warn": "7"
  },
- "updated": "2026-11-30"
+ "updated": "2026-12-07"
 }

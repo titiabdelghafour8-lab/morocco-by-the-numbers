@@ -9255,7 +9255,7 @@
   "trend_direction": "decreasing",
   "trend_pct_per_decade": -9.2,
   "pettitt_year": 1992,
-  "pettitt_p": 0.153,
+  "pettitt_p": 0.146,
   "flow_before": 6.54,
   "flow_after": 1.2,
   "flow_pred_after": 5.33,
@@ -9338,5 +9338,5 @@
    "url": "https://data.gov.ma/data/fr/dataset/debit-moyen-journalier-de-la-station-talaint-1993-2024"
   }
  },
- "updated": "2026-11-24"
+ "updated": "2026-12-07"
 }
